@@ -1,7 +1,7 @@
 {
   "name": "dsh-claude-suite",
   "version": "1.0.2",
-  "description": "Experience suite for DeepSeek Harness: warm paper theme, continuous motion system, six-state corner dots, incremental streaming fade, and a session sidebar",
+  "description": "A Claude-inspired theme, session sidebar, usage heatmap and adjustable motion for DeepSeek Harness.",
   "keywords": [
     "dsh",
     "dsh-plugin",

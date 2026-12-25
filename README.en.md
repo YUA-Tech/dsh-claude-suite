@@ -1,7 +1,7 @@
 <p align="center"><img src="icon.svg" width="54" alt=""></p>
 <h1 align="center">DSH Claude Suite</h1>
 
-<p align="center">Paper themes, a session sidebar, a usage heatmap and adjustable motion for DeepSeek Harness.</p>
+<p align="center">A Claude-inspired theme, a session sidebar, a usage heatmap and adjustable motion for DeepSeek Harness.</p>
 
 <p align="center">
   <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>

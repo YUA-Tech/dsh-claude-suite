@@ -1,7 +1,7 @@
 <p align="center"><img src="icon.svg" width="54" alt=""></p>
 <h1 align="center">DSH Claude Suite</h1>
 
-<p align="center">为 DeepSeek Harness 提供纸面主题、会话侧栏、用量热力图和可调动效。</p>
+<p align="center">为 DeepSeek Harness 提供 Claude 风味主题、会话侧栏、用量热力图和可调动效。</p>
 
 <p align="center">
   <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
