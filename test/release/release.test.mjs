@@ -55,14 +55,21 @@ test("lockfile, client and build ID follow the package version", () => {
   );
 });
 
-test("every document the README links exists", () => {
-  const readme = read("README.md");
-  const links = [...readme.matchAll(/\]\(([^)#]+\.md)\)/g)].map((m) => m[1]);
-  assert.ok(links.length > 0, "README links documents");
-  for (const link of links) {
-    if (/^https?:/.test(link)) continue;
-    const target = path.join(rootDir, link);
-    assert.ok(fs.existsSync(target), `${link} exists`);
+test("both READMEs link to packaged documents and the same desktop screenshots", () => {
+  const screenshots = ["01-home", "02-sidebar", "03-heatmap", "04-motion-studio"];
+  for (const file of ["README.md", "README.en.md"]) {
+    const page = read(file);
+    assert.ok(pkg.files.includes(file));
+    for (const name of screenshots)
+      assert.ok(page.includes("(docs/screenshots/" + name + ".png)"), file + ": " + name);
+    for (const [, link] of page.matchAll(/(?:\]\(|(?:href|src)=")([^")]+)[")]/g)) {
+      if (/^https?:/.test(link)) continue;
+      const target = new URL(link, root);
+      assert.ok(target.href.startsWith(root.href), link);
+      assert.ok(fs.statSync(target).isFile(), link);
+      assert.ok(link === "package.json" || pkg.files.some(entry =>
+        entry === link || (entry.endsWith("/") && link.startsWith(entry))), link);
+    }
   }
 });
 

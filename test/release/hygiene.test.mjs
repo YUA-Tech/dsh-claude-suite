@@ -53,7 +53,7 @@ test("every command the docs tell you to run exists", async () => {
   const pkg = JSON.parse(await read("package.json"));
   const scripts = new Set(Object.keys(pkg.scripts || {}));
   const docs = [
-    "README.md",
+    "README.md", "README.en.md",
     "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
     "docs/BUILD.md",
     "docs/TESTS.md",
@@ -82,7 +82,7 @@ test("every command the docs tell you to run exists", async () => {
 
 test("all local reference links resolve inside the source tree", async () => {
   for (const file of [
-    "README.md",
+    "README.md", "README.en.md",
     "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
     "NOTICE.md",
     "fonts/NOTICE.md",
@@ -109,7 +109,7 @@ test("hand-written text sources use LF line endings only", async () => {
   const textual = /\.(?:m?js|css|md|svg|html|ya?ml|json|txt)$/;
   const exempt = /^test\/data\/|\/OFL\.txt$/;
   const listed = [
-    "index.js", "audit.mjs", "package.json", "README.md", "NOTICE.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
+    "index.js", "audit.mjs", "package.json", "README.md", "README.en.md", "NOTICE.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
     "cordis.patch.yml", "icon.svg", "lib/session-delete.js",
     ".gitattributes", ".editorconfig", ".gitignore", ".github/workflows/test.yml",
   ];

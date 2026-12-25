@@ -1,88 +1,104 @@
-# dsh-claude-suite
+<p align="center"><img src="icon.svg" width="54" alt=""></p>
+<h1 align="center">DSH Claude Suite</h1>
 
-简体中文 · [English](README.en.md)
+<p align="center">为 DeepSeek Harness 提供纸面主题、会话侧栏、用量热力图和可调动效。</p>
 
-DeepSeek Harness 的第三方界面插件。提供浅色与深色纸面主题、会话侧栏（含 Morphicons 2.0.2 + Motion 15.0.3 图标变形与微交互引擎）、用量视图、逐字流式渐显与自动跟随滚动、hero 标题 GSAP SplitText 逐字入场、动效工作室。版本号见 `package.json`。核对具体构建时，请读取包内 `BUILD.json` 的 `buildId` 和 `clientSha256`。
+<p align="center">
+  <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-8a624e"></a>
+  <a href="package.json"><img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-56735b"></a>
+</p>
 
-![DSH 首页与输入区](docs/screenshots/01-home.png)
+<p align="center">
+  简体中文 · <a href="README.en.md">English</a> ·
+  <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain">下载构建</a> ·
+  <a href="CHANGELOG.md">更新记录</a> ·
+  <a href="https://github.com/wang12-tech/dsh-claude-suite/issues">反馈问题</a>
+</p>
 
-## 桌面实机截图
+![深色首页、消息输入区与快捷操作](docs/screenshots/01-home.png)
+
+## 安装与启用
+
+**Node.js 20+** · **DSH 0.2.2-rc.3 – rc.5** 或 **0.3.0-rc.1 – rc.5**
+
+<details>
+<summary>查看实测的 8 个桌面版本</summary>
+
+`0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5`
+
+</details>
+
+1. 登录 GitHub，打开 [main 分支的构建记录](https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain)。进入最近一次带绿色对勾的成功运行，在 **Artifacts** 下载 **tested-package**，解压得到安装包和 `RELEASE.txt`。若构建已过期，可按下方说明从源码打包。
+2. 将 `.tgz` 放入 DSH 的插件依赖目录，在该目录运行以下命令。将 VERSION 替换为实际版本号。
+
+   ```sh
+   npm install ./dsh-claude-suite-VERSION.tgz
+   ```
+
+3. 用 DSH 的插件加载机制应用包内 `cordis.patch.yml`，重新加载宿主。补丁会停用内置侧栏，请勿同时启用其他侧栏替换插件。
+4. 从新侧栏打开会话，在 **更多 → 设置 → Claude 个性化** 选择字体、外观和动效。
+
+**卸载**时先撤销补丁并恢复内置侧栏，再移除插件依赖。卸载无法恢复已删除的会话。
+
+## 日常使用
 
 | 会话侧栏 | 用量热力图 |
 | :---: | :---: |
 | ![工作区与会话列表](docs/screenshots/02-sidebar.png) | ![每日用量分布](docs/screenshots/03-heatmap.png) |
+| 按工作区分组，搜索、置顶或归档会话。 | 拖动时间范围，查看每天的会话与 Token 用量。 |
 
-![动效工作室的预设、速度、强度与功能开关](docs/screenshots/04-motion-studio.png)
+### 动效工作室
 
-以上截图来自 Windows 版 DeepSeek Harness，灰色遮挡用于保护隐私。
+先选「轻柔」「自然」或「利落」，再调节速度与强度。可单独关闭流式渐显等效果，或导入 JSON 配置。导入失败会保留当前设置。拖动选项条或开关时，松手确认，按 Esc 取消。
 
-[浅色设置组件预览](docs/screenshots/zh.png) · [深色设置组件预览](docs/screenshots/en.png) · [反馈问题](https://github.com/wang12-tech/dsh-claude-suite/issues)
+<details>
+<summary>查看动效工作室实机截图</summary>
 
-## 加载与使用
+![预设、速度、强度与功能开关](docs/screenshots/04-motion-studio.png)
 
-运行环境由 `package.json` 声明，Node.js ≥ 20，DSH 范围为 `0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5`。维护者已在桌面端验证这八个候选版。正式版和其他预发布版尚未列入兼容范围。宿主提供 React、界面服务、会话控制器和认证连接。
+</details>
 
-1. 在宿主的插件依赖环境中运行 `npm install ./dsh-claude-suite-<版本号>.tgz`，将文件名替换为实际下载的包名。安装时需要获取两个锁定版本的字体包。
-2. 由 DSH 的插件加载机制应用包内 `cordis.patch.yml`。它停用宿主的 `ui-sidebar`，注册 `claude-suite`。请避免同时启用多个侧栏替换插件。
-3. 重新加载宿主，确认侧栏可打开会话。动效工作室的三档预设与个性化分页/选项条使用可按住拖动的胶囊滑块，支持分项开关、速度与强度调节以及 JSON 配置导入（导入失败保留当前设置）；外观设置提供「界面表面渐变」开关，可自由切换暖光光泽渐变或纯色纸面质感。38×22 像素的设置开关可左右拖动切换，用量热力图的时间范围也可拖动选择。松手确认，拖动时按 Esc 可恢复原位。流式输出由 `streamPacing`（`assistant-step` 槽位节拍）与 `travelBudget` 限速跟随及阅读保护协同驱动。
+实机截图来自 Windows 版 DSH，灰色区域已遮挡个人信息。
 
-卸载时撤销此插件的补丁，恢复宿主侧栏并移除插件依赖。卸载插件不会恢复已删除的会话。
+[浅色设置预览](docs/screenshots/zh.png) · [深色设置预览](docs/screenshots/en.png)
 
 ### 长对话性能
 
-在「Claude 个性化 → 性能」中，CSE 渲染优化建议使用「自适应」。长对话离屏优化默认使用「自适应」，已有的开启或关闭选择会保留。自适应在单个可见对话流达到 80 条消息行时生效，手动开启的门槛为 8 条。两种模式都只处理符合条件的旧消息，保留最近两轮，滚动过快、正在生成或重载时暂缓新增测量。浏览器需支持 content-visibility 和固有尺寸占位。如宿主布局出现异常，可单独关闭此项。
+推荐使用「自适应」。对话达到 80 行消息时，插件会优化屏幕外的旧消息。手动开启时门槛为 8 行。最近两轮始终保留，快速滚动、生成回复或重载时会暂停测量。若布局出现异常，可在「性能」中单独关闭这项优化。
 
 ## 数据与操作
 
-侧栏支持搜索、分组、置顶、归档，以及逐个或批量删除。**删除会话会移除该会话的持久化日志**，需要保留记录时请使用归档。
+**永久删除会移除会话日志。需要保留记录时，请选择归档。** 仅标准 JSONL 存储支持永久删除。SQLite 等其他后端可使用归档。
 
-删除的边界：
+<details>
+<summary>删除范围、批量操作与失败重试</summary>
 
 - **会删除**：匹配规则的 JSONL／压缩日志、迁移临时文件、宿主能识别的旁支和子代理会话，以及清空后的会话目录（含遗留的 `session.lock`）。目录里无法识别的文件会保留。宿主跳过的损坏日志可能无法识别为后代，因此也可能保留。
 - **不会删除**：会话中的图片和文件附件、宿主缓存。宿主的附件库按内容哈希存储、只读且没有删除接口，这些内容会一直保留在附件库中，插件无法清理。
-- **用量统计**：默认删除后，该会话的 token 记录会从浏览器的用量账本中移除，与会话数保持一致。可在「Claude 个性化 → 外观 → 用量热力图」开启「删除会话时保留热力图用量」保留历史统计，或经二次确认后使用「清除热力图用量记录」一键清空热力图的 Token 用量与会话数。
 - **失败时**：空闲会话只有在所有可预见的检查通过后才会被关闭。若仍在关闭后失败，界面会说明会话已关闭，并在它原本在屏幕上时自动重新打开。部分删除可点击“永久删除”重试，继续删除剩余部分。
 - **批量删除**：多选后可批量删除。运行中和当前打开的会话会被跳过，逐个执行，每个会话都走与单个删除相同的检查。
 - **限制**：仅支持标准 JSONL 存储布局；Windows 上杀毒软件或索引器占用文件时会重试数秒后才报“文件被占用”；检查与删除之间并非原子操作，存储根目录需由可信宿主管理。
 
-遇到占用、活动检查失败或存储结构不受支持时，按界面提示处理。
+</details>
 
-动效、个性化与侧栏偏好存放在当前浏览器的本地存储中。侧栏滚动位置使用会话存储。字体由宿主本地提供。
+### 用量与偏好
 
-## 目录结构
+- 用量按本地自然日统计，排除空白草稿。逐日账本与删除标记保留近 400 天。「全部」会计入宿主仍可提供的历史会话。
+- 默认删除会话时同步移除用量。若要保留统计，在「外观 → 用量热力图」中开启「删除会话时保留热力图用量」。单独清除热力图记录不会删除实际会话。
+- 偏好保存在浏览器本地，侧栏滚动位置保存在会话存储中。若用量卡提示写入失败，请先释放空间并重试，以免关闭页面后丢失未保存的增量。
 
-```text
-index.js              服务端入口：字体路由、客户端分块路由、会话删除路由
-cordis.patch.yml      安装补丁：停用宿主侧栏并注册本插件
-lib/server/           服务端实现（手写，进入发布包）
-lib/client*.js        由构建生成的客户端脚本，不要手改
-src/                  客户端源码
-  app/ engine/        入口装配、帧调度与动效引擎
-  features/ sidebar/  界面功能与会话侧栏
-  usage/              用量视图
-  css/ util/  样式表、通用函数
-test/                 core、special、release 三组测试，helpers 与 data 为辅助
-tools/                build 构建与打包，bench 性能与稳定性，assets 资产生成，ci 持续集成脚本
-docs/                 运行逻辑、构建核验、测试与字体说明
-fonts/                字体许可材料，字体文件由 npm 依赖提供
+## 从源码构建
+
+在项目根目录使用 Node.js 24 和 npm 11 运行以下命令。
+
+```sh
+npm ci
+npm run gate
 ```
 
-## 当前版本参考
+安装包位于 `dist/`。下载或自行构建后，可将安装包的 SHA-256 与 `RELEASE.txt` 末行比对。包内 `BUILD.json` 记录了构建标识与客户端摘要。
 
-- [运行逻辑与模块边界](docs/RUNTIME.md)
-- [源码构建与产物核验](docs/BUILD.md)
-- [测试方法与验证范围](docs/TESTS.md)
-- [字体加载与回退](docs/FONTS.md)
-- [文字动效研究与实现决定](docs/TEXT-MOTION.md)
+[运行逻辑](docs/RUNTIME.md) · [构建核验](docs/BUILD.md) · [测试](docs/TESTS.md) · [字体](docs/FONTS.md) · [文字动效](docs/TEXT-MOTION.md) · [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md)
 
 项目采用 [MIT 许可证](LICENSE)。第三方代码、字体与商标归属见 [NOTICE.md](NOTICE.md) 和 [字体声明](fonts/NOTICE.md)。本项目与 DeepSeek、Anthropic 无隶属或背书关系。
-
-### 本地用量
-
-用量卡按本地自然日统计，“全部”包含宿主提供的全部有效历史会话，排除空白草稿。累计 Token 与每日明细按会话去重。逐日账本保留近 400 天，已过期且宿主无法提供的旧用量无法恢复。账本的每日计数和会话记录在读取时过滤过期数据，后续压缩时更新持久化快照。宿主会话按最近更新时间计入，Token 按采集日期或宿主提供的会话数据统计。热力图显示的周数随空间变化。默认情况下，删除会话会同步从热力图与本地账本移除该会话的 Token 用量与会话记录（删除标记单独按 400 天保留）；可在「Claude 个性化 → 外观 → 用量热力图」中开启「删除会话时保留热力图用量」以保留历史统计，或点击「清除热力图用量记录 → 确认清除」一键清空热力图中的 Token 用量与会话数（不影响实际会话，且不会回流清零前的旧记录）。读写失败时用量卡显示提示，未写入的增量可能在关闭页面后丢失。请先释放空间，等待重试成功。
-
-## 项目维护
-
-[更新记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md)
-
-DSH 0.3.0-rc.2 的公开持久化接口未提供永久删除操作。插件从 JSONL 后端的公开配置 `config.root` 取得受信任的绝对路径，通过 `stat().location` 定位已落盘日志，并以 `open(id, "write")` 取得写入权。文件移除依然由插件执行。若配置为相对路径、缺少公开位置或布局异常，删除会被拒绝。SQLite 等不支持永久删除的后端只提供归档等非删除操作。归档保留原始记录，插件不会自动将删除转成归档。插件不再代发 `api-session/removed`。发起删除的客户端会自行更新列表，其他窗口若仍显示旧条目请刷新。

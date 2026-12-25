@@ -78,7 +78,9 @@ jobs:
         if: matrix.node == 22
         with:
           name: tested-package
-          path: dist/*.tgz
+          path: |
+            dist/*.tgz
+            dist/RELEASE.txt
           if-no-files-found: error
           retention-days: 7
 
@@ -99,6 +101,13 @@ jobs:
         with:
           name: tested-package
           path: dist
+      - name: Verify the downloaded installer
+        run: |
+          set -euo pipefail
+          files=(dist/*.tgz)
+          test "${#files[@]}" -eq 1
+          expected=$(awk '$1 == "sha256" {print $2}' dist/RELEASE.txt)
+          echo "$expected  ${files[0]}" | sha256sum --check
       - name: Test the packed deletion handler on temporary JSONL stores
         run: |
           mkdir -p matrix

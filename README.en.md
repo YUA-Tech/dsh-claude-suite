@@ -1,34 +1,67 @@
-# dsh-claude-suite
+<p align="center"><img src="icon.svg" width="54" alt=""></p>
+<h1 align="center">DSH Claude Suite</h1>
 
-[简体中文](README.md) · English
+<p align="center">Paper themes, a session sidebar, a usage heatmap and adjustable motion for DeepSeek Harness.</p>
 
-A third-party interface plugin for DeepSeek Harness (DSH). Choose a light or dark paper theme, organize conversations in the sidebar, and review local usage in a heatmap. Motion Studio controls streaming text, scrolling and transitions.
+<p align="center">
+  <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-8a624e"></a>
+  <a href="package.json"><img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-56735b"></a>
+</p>
 
-![DSH home and composer](docs/screenshots/01-home.png)
+<p align="center">
+  <a href="README.md">简体中文</a> · English ·
+  <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain">Downloads</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/wang12-tech/dsh-claude-suite/issues">Issues</a>
+</p>
 
-## Desktop screenshots
+![Dark home screen, composer and shortcuts](docs/screenshots/01-home.png)
 
-| Session sidebar | Usage heatmap |
-| :---: | :---: |
-| ![Workspace and session list](docs/screenshots/02-sidebar.png) | ![Usage by day](docs/screenshots/03-heatmap.png) |
+## Install and enable
 
-![Motion Studio presets, sliders and feature switches](docs/screenshots/04-motion-studio.png)
+**Node.js 20+** · **DSH 0.2.2-rc.3 – rc.5** or **0.3.0-rc.1 – rc.5**
 
-Captured in DeepSeek Harness on Windows. Gray blocks hide private information.
-
-[Light appearance preview](docs/screenshots/zh.png) · [Dark appearance preview](docs/screenshots/en.png) · [Report an issue](https://github.com/wang12-tech/dsh-claude-suite/issues)
-
-## Install and use
-
-Requires Node.js 20 or later. The maintainer has tested the following DSH desktop releases, listed exactly as in `package.json`.
+<details>
+<summary>Show the eight tested desktop versions</summary>
 
 `0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5`
 
-1. In the host's plugin dependency environment, run `npm install ./dsh-claude-suite-<version>.tgz` with the actual filename. Installation fetches two pinned font packages.
-2. Apply the included `cordis.patch.yml` through DSH. It disables the built-in sidebar and registers the plugin. Use only one sidebar replacement at a time.
-3. Reload DSH and open a conversation from the sidebar. In **Claude personalization**, choose your chat font and surface gradients. Drag the 38 × 22 px switches, segmented controls or heatmap range selector. Release to confirm or press Escape to cancel. Motion Studio offers three presets, speed and intensity controls, and JSON import. Invalid imports leave settings unchanged.
+</details>
 
-To uninstall, revert the patch, restore the host sidebar and remove the package. Uninstalling cannot recover deleted conversations.
+1. Sign in to GitHub and open the [builds on main](https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain). Select the latest successful run and download **tested-package** under **Artifacts**. Extract the archive to get the installer and `RELEASE.txt`. If the artifact has expired, use the source build instructions below.
+2. Place the `.tgz` file in the DSH plugin dependency directory. Run the following there, replacing VERSION with the downloaded version number.
+
+   ```sh
+   npm install ./dsh-claude-suite-VERSION.tgz
+   ```
+
+3. Apply the bundled `cordis.patch.yml` through DSH and reload. The patch disables the built-in sidebar. Enable only one sidebar replacement at a time.
+4. Open a session from the sidebar. Choose fonts, themes and effects under **More → Settings → Claude personalization**.
+
+**To uninstall**, revert the patch, restore the built-in sidebar and remove the package. Uninstalling cannot recover deleted sessions.
+
+## Everyday use
+
+| Session sidebar | Usage heatmap |
+| :---: | :---: |
+| ![Workspaces and sessions](docs/screenshots/02-sidebar.png) | ![Daily activity](docs/screenshots/03-heatmap.png) |
+| Group, search, pin or archive sessions. | Drag the range selector to review sessions and token usage. |
+
+### Motion Studio
+
+Start with a preset and adjust speed and intensity. Toggle effects such as streaming text individually or import a JSON configuration. Failed imports keep your current settings. Release a switch or selector to confirm a drag, or press Escape to cancel.
+
+<details>
+<summary>View Motion Studio on desktop</summary>
+
+![Presets, speed, intensity and switches](docs/screenshots/04-motion-studio.png)
+
+</details>
+
+Desktop screenshots come from DSH on Windows. Gray blocks conceal personal details.
+
+[Light settings preview](docs/screenshots/zh.png) · [Dark settings preview](docs/screenshots/en.png)
 
 ## Long conversations
 
@@ -44,9 +77,16 @@ Search, group, pin or archive sessions in the sidebar. **Permanent deletion remo
 - The heatmap counts local calendar days and excludes empty drafts. Daily records and deletion markers are retained for up to 400 days. All includes available session history. The heatmap adapts its width to the available space.
 - By default, deletion removes associated usage. Under Appearance → Usage heatmap, keep usage after deletion or clear the ledger after confirmation. Clearing usage leaves conversations intact. If storage fails, free space and retry before closing the page.
 
-## Build and verify
+## Build from source
 
-From the source archive, run `npm ci` followed by `npm run gate` on Node.js 24. The release package includes compiled clients and server code. Check `buildId` and `clientSha256` in `BUILD.json` to identify a build.
+Run these commands from the project root with Node.js 24 and npm 11.
+
+```sh
+npm ci
+npm run gate
+```
+
+Find the installer in `dist/`. Compare the SHA-256 of a downloaded or locally built package with the last line of `RELEASE.txt`. The bundled `BUILD.json` identifies the build and client hashes.
 
 [Runtime](docs/RUNTIME.md) · [Build](docs/BUILD.md) · [Tests](docs/TESTS.md) · [Fonts](docs/FONTS.md) · [Text motion](docs/TEXT-MOTION.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
