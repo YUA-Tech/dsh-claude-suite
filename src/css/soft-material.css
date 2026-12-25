@@ -1,0 +1,305 @@
+/* App-wide smooth edges and 3-layer soft shadow rule for both borders and focus.
+ *
+ * Always on, and deliberately outside the optional `@media not all` groups: the
+ * host rebuilds its CSS-module hashes on every release, and any surface or
+ * newly focused element that still paints a hard 1px border, hard outline, or
+ * zero-blur focus ring must instantaneously fall back to smooth squircle edges
+ * and the suite's 3-layer soft shadows.
+ *
+ * `softEdges.js` marks elements painting a four-sided hard border as
+ * `data-claude-soft` and elements painting a hard focus ring/outline as
+ * `data-claude-soft-focus`, while this sheet also covers semantic controls and
+ * global `:focus-visible` states across the entire app.
+ *
+ * One shell paints one surface: the inner fields of a shell are flattened so a
+ * wrapper and its input never stack two shadows. */
+
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
+  :is(#root, body) [data-shortcut-modal="settings"] :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"]),
+    select,
+    textarea,
+    [role="combobox"],
+    [role="spinbutton"],
+    button[aria-haspopup],
+    [class*="_stepper"],
+    [class*="_selector"],
+    [class*="_themeCube"],
+    [data-claude-soft="control"]
+  ):not(.cs-studio *, [data-claude-soft-exempt], [role="switch"], .csp-switch) {
+    border: 0 !important;
+    corner-shape: var(--claude-corner-shape);
+    background-clip: padding-box;
+    box-shadow: var(--claude-depth-pill) !important;
+    &:not([class*="_themeCube"]):hover:not(:disabled, [aria-disabled="true"]) {
+      box-shadow: var(--claude-depth-pill-hover) !important;
+    }
+    &:is(:disabled, [aria-disabled="true"]):not(:focus-visible) {
+      box-shadow: none !important;
+    }
+  }
+  :is(#root, body) [data-shortcut-modal="settings"] [data-claude-soft]:not(.cs-studio *, [data-claude-soft-exempt]):is(:disabled, [aria-disabled="true"]):not(:focus-visible) {
+    box-shadow: none !important;
+  }
+
+  /* App-wide smooth control, card, and surface material marks stamped by softEdges.js. */
+  :is(#root, body) [data-claude-soft="control"]:not(.cs-studio *, [data-claude-soft-exempt], [role="switch"], .csp-switch) {
+    border: 0 !important;
+    border-radius: var(--claude-radius-sm, 12px) !important;
+    corner-shape: var(--claude-corner-shape);
+    background-clip: padding-box;
+    box-shadow: var(--claude-depth-pill) !important;
+    transition:
+      background-color calc(150ms * var(--motion, 1)) var(--e-out, ease-out),
+      box-shadow calc(170ms * var(--motion, 1)) var(--e-out, ease-out);
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      box-shadow: var(--claude-depth-pill-hover) !important;
+    }
+  }
+
+  :is(#root, body) [data-claude-soft="card"]:not(.cs-studio *, [data-claude-soft-exempt]) {
+    border: 0 !important;
+    border-radius: var(--claude-radius-lg, 20px) !important;
+    corner-shape: var(--claude-corner-shape);
+    background-clip: padding-box;
+    box-shadow: var(--claude-depth-card) !important;
+    transition:
+      background-color calc(150ms * var(--motion, 1)) var(--e-out, ease-out),
+      box-shadow calc(170ms * var(--motion, 1)) var(--e-out, ease-out);
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      box-shadow: var(--claude-depth-card-hover) !important;
+    }
+  }
+
+  :is(#root, body) [data-claude-soft="surface"]:not(.cs-studio *, [data-claude-soft-exempt]) {
+    border: 0 !important;
+    border-radius: var(--claude-radius-lg, 20px) !important;
+    corner-shape: var(--claude-corner-shape);
+    background-clip: padding-box;
+    box-shadow: var(--claude-depth-surface) !important;
+  }
+
+  /* Universal smooth focus: every focusable control and marked shell replaces hard
+     outlines or 1px focus rings with smooth edges and a 3-layer soft focus shadow. */
+  :is(#root, body) :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex],
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="tab"],
+    [role="switch"],
+    [role="slider"],
+    [role="combobox"],
+    [role="spinbutton"],
+    [role="treeitem"],
+    [data-claude-soft],
+    [data-claude-soft-focus]
+  ):not([data-claude-soft-exempt], [data-composer-input], .claude-effort-track, .csb-search > *, [data-claude-soft="control"] > :is(input, select, textarea)):focus-visible {
+    outline: none !important;
+    outline-width: 0 !important;
+    outline-style: none !important;
+    box-shadow: var(--claude-depth-focus) !important;
+  }
+
+  :is(#root, body) :is(
+    button,
+    a,
+    input:not([type="radio"]),
+    select,
+    textarea,
+    summary,
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="tab"],
+    [role="combobox"],
+    [role="spinbutton"],
+    [role="treeitem"],
+    [data-claude-soft],
+    [data-claude-soft-focus]
+  ):not([data-claude-soft-exempt], [role="switch"], .csp-switch, .csu-chip, .claude-effort-track):focus-visible {
+    corner-shape: var(--claude-corner-shape);
+  }
+
+  :is(#root, body) [data-claude-soft-focus="control"]:not([data-claude-soft-exempt], [role="switch"], .csp-switch):is(:focus, :focus-visible, :focus-within) {
+    outline: none !important;
+    outline-width: 0 !important;
+    border: 0 !important;
+    border-color: transparent !important;
+    corner-shape: var(--claude-corner-shape);
+    box-shadow: var(--claude-depth-focus) !important;
+  }
+
+  :is(#root, body) [data-claude-soft-focus="card"]:not([data-claude-soft-exempt]):is(:focus, :focus-visible, :focus-within),
+  :is(#root, body) [data-composer-card]:not([data-claude-soft-exempt]):is(:focus, :focus-visible, :focus-within) {
+    outline: none !important;
+    outline-width: 0 !important;
+    border: 0 !important;
+    border-color: transparent !important;
+    corner-shape: var(--claude-corner-shape);
+    box-shadow: var(--claude-depth-focus-card) !important;
+  }
+
+  /* An invalid field keeps its warning without a hard line: 3-layer soft error shadow. */
+  :is(#root, body) :is(input, textarea, select, [data-composer-card]):not(.cs-studio *, [data-claude-soft-exempt], .csb-search > *, [data-claude-soft="control"] > *):is([aria-invalid="true"], :user-invalid) {
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: var(--claude-depth-focus-error) !important;
+  }
+
+  /* A shell paints its surface once: inner fields stay flat. */
+  :is(#root, body) :is([class*="_stepper"], [class*="_selector"], [data-claude-soft="control"]) :is(input, select, textarea, button:not([aria-haspopup])) {
+    &, &:is(:hover, :focus, :focus-visible, :focus-within) {
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+    }
+  }
+
+  :is(#root, body) [data-composer-card] :is(input, select, textarea, [data-composer-input]) {
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
+  /* Floating scroll-to-bottom / jump controls in conversation panes. */
+  #root :is([data-conversation-content], [data-slot="main.conversation"], [data-dockkit-pane]) :is(
+    button[aria-label*="bottom" i],
+    button[aria-label*="底部"],
+    button[aria-label*="最新"],
+    button[class*="scrollToBottom" i],
+    button[class*="scrollDown" i],
+    button[class*="jumpToBottom" i],
+    button[class*="toBottom" i],
+    [class*="scrollToBottom" i] > button,
+    [class*="scrollDown" i] > button,
+    [data-conversation-scroll] ~ button
+  ):not([data-claude-soft-exempt]) {
+    border: 0 !important;
+    corner-shape: var(--claude-corner-shape);
+    background: var(--claude-solid-pill) !important;
+    background-clip: padding-box;
+    box-shadow: var(--claude-depth-pill) !important;
+    transition:
+      background-color calc(150ms * var(--motion, 1)) var(--e-out, ease-out),
+      box-shadow calc(170ms * var(--motion, 1)) var(--e-out, ease-out);
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--claude-solid-pill-hover) !important;
+      box-shadow: var(--claude-depth-pill-hover) !important;
+    }
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      background: var(--claude-solid-pill-active) !important;
+      box-shadow: var(--claude-depth-pill) !important;
+    }
+  }
+
+  /* Dialog action buttons (including primary, danger, and disabled states) share smooth squircle edges and 3-layer soft shadows. */
+  :is(#root, body) :is([role="dialog"], dialog[open]):not([data-shortcut-modal="settings"]) button:not(
+    .cs-studio *,
+    [data-claude-soft-exempt],
+    [role="switch"],
+    [role="tab"],
+    [role="radio"],
+    [class*="_close"],
+    [class*="_iconButton"],
+    [class*="_clear"],
+    [aria-label*="关闭"],
+    [aria-label*="close" i]
+  ) {
+    border: 0 !important;
+    border-radius: var(--claude-radius-sm, 12px);
+    corner-shape: var(--claude-corner-shape);
+    background-clip: padding-box;
+    box-shadow: var(--claude-depth-pill) !important;
+    transition:
+      background-color calc(150ms * var(--motion, 1)) var(--e-out, ease-out),
+      box-shadow calc(170ms * var(--motion, 1)) var(--e-out, ease-out),
+      opacity calc(150ms * var(--motion, 1)) var(--e-out, ease-out);
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      box-shadow: var(--claude-depth-pill-hover) !important;
+    }
+  }
+}
+
+/* High contrast and forced colours keep accessible crisp edges and outlines. */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :is(#root, body) :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    [tabindex],
+    [data-claude-soft],
+    [data-claude-soft-focus]
+  ):focus-visible {
+    outline: 2px solid var(--dsw-focus-ring-color, var(--claude-field-focus)) !important;
+    outline-offset: 2px;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(#root, body) :is([data-claude-soft], [data-claude-soft-focus], [data-claude-soft] :is(input, select, textarea, button)) {
+    box-shadow: none !important;
+  }
+  :is(#root, body) :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    [tabindex],
+    [data-claude-soft],
+    [data-claude-soft-focus]
+  ):focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}
+
+@media (forced-colors:none) {
+  #root header :is(.csb-theme-toggle-btn,[data-conversation-header-corner] > button,[data-slot="conversation.session.header.corner"] > button),
+  #root [data-dockkit-strip] :is([data-dockkit-split-button],[data-dockkit-strip-chrome] button) {
+    background:var(--claude-solid-tile);
+    box-shadow:var(--claude-depth-icon);
+    border:0;
+    border-radius:9px;
+    corner-shape:var(--claude-corner-shape);
+    &:not(:disabled):hover {
+      background:var(--claude-solid-tile-hover);
+      box-shadow:var(--claude-depth-icon-hover);
+    }
+    &:not(:disabled):active {
+      background:var(--claude-solid-pill-active);
+      box-shadow:var(--claude-depth-icon);
+    }
+    &:focus-visible {
+      outline:none;
+      box-shadow:var(--claude-depth-focus);
+    }
+  }
+  #root [data-dockkit-strip] [data-dockkit-strip-chrome] {
+    gap:6px;
+  }
+}
+@supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+  @media (prefers-reduced-motion:no-preference) {
+    :root:not([data-cs-paused],[data-cs-motion="off"],[data-claude-cse-motion-policy="quiet"],[data-claude-cse-motion-policy="off"],[data-cs-disabled~="layout"]) [data-shortcut-modal="settings"] details::details-content {
+      interpolate-size:allow-keywords;
+      overflow:clip;
+      block-size:0;
+      opacity:0;
+      transition:block-size calc(260ms * var(--motion,1)) cubic-bezier(.3,.05,.25,1),opacity calc(190ms * var(--motion,1)) ease,content-visibility calc(260ms * var(--motion,1)) allow-discrete;
+    }
+    :root [data-shortcut-modal="settings"] details[open]::details-content {block-size:auto;opacity:1}
+  }
+}

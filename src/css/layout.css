@@ -1,0 +1,48 @@
+#root [data-conversation-content] [data-composer-dock] {row-gap: var(--claude-gap-controls);}
+/* The docked card keeps its own bottom edge: the only air it carries is the
+   tight gap above the statistics row, which the host's own dock padding tops
+   out at the reading's own inset. */
+#root [data-conversation-content][data-content-phase="active"] [data-composer-card] {margin-block-end: var(--claude-gap-tight);}
+#root [data-conversation-content][data-content-phase="active"] [data-composer-card] [class*="_standardControls"]:not([hidden])
+  [data-slot="conversation.input.model"] > [class*="_root"] {transform: none;}
+/* The air under the composer belongs to the seat, where the host's input mask
+   covers it. The host paints that mask on the sticky seat (a 36px fade into
+   --dsw-alias-bg-base), and a sticky seat never enters the scroller's end
+   padding: padding the scroller instead left a band below the status row where
+   the transcript showed through. The seat is the last box above the window
+   edge, so it takes the tight end of the section tier: the host's own 4px
+   under the status row plus this air is the whole bottom gap. */
+#root [data-conversation-content][data-content-phase="active"] [data-composer-seat] {
+  --claude-gap-section: var(--claude-composer-seat-air, 10px);
+  padding-block-end: var(--claude-gap-section);
+}
+/* Belt and braces for any other sheet that pads the scroller's end: the mask
+   keeps covering the band under the seat. Drawn behind the seat's own content
+   (z-index:-1 inside the seat's stacking context) so a control that overflows
+   the seat still paints above it, and clipped by the scrollport, so nothing is
+   drawn outside the pane. Skipped where a view elects a composer overlay: that
+   seat is absolute against the scroll body's padding box and has no band. */
+#root [data-conversation-content][data-content-phase="active"]
+  [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) [data-composer-seat]::after {
+  content: ""; position: absolute; inset-inline: 0; top: 100%; height: 0px;
+  background: var(--dsw-alias-bg-base); pointer-events: none; z-index: -1;
+}
+/* Sidebar chrome, grouped rows and search share consistent internal edges. */
+nav.csb[data-csb-v2].csb-expanded {padding: 12px 10px 10px;}
+nav.csb[data-csb-v2] .csb-head {padding-block-end: 9px;}
+nav.csb[data-csb-v2] .csb-new {height: 34px;margin-block-end: 10px;border-radius: var(--claude-radius-sm, 12px);corner-shape: var(--claude-corner-shape);}
+nav.csb[data-csb-v2] .csb-search {height: 32px;margin-block-end: 6px;}
+nav.csb[data-csb-v2] .csb-nav-panels {gap: 3px;padding-block-end: 10px;margin-block-end: 10px;}
+nav.csb[data-csb-v2] .csb-section-head {margin-block-start: 2px;padding-block-end: 6px;}
+nav.csb[data-csb-v2] .csb-section-actions {gap: 4px;}
+nav.csb[data-csb-v2] .csb-list {gap: 3px;padding-block-end: var(--claude-gap-block);}
+nav.csb[data-csb-v2] .csb-row {min-height: 32px;padding: 5px 9px;border-radius: 9px;}
+nav.csb[data-csb-v2][data-csb-density="compact"] .csb-list {gap: 2px;}
+nav.csb[data-csb-v2][data-csb-density="compact"] .csb-row {min-height: 28px;padding: 3px 8px;}
+nav.csb[data-csb-v2][data-csb-density="comfortable"] .csb-list {gap: var(--claude-gap-tight);}
+nav.csb[data-csb-v2] .csb-group {margin-block-start: var(--claude-gap-related);padding-block: 8px 4px;}
+nav.csb[data-csb-v2] .csb-group:first-child {margin-block-start: 0;padding-block-start: 4px;}
+nav.csb[data-csb-v2] .csb-settings {margin-block-start: 8px;padding-block-start: 8px;border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1, currentColor) 36%, transparent);}
+[data-shortcut-modal="settings"] [data-slot="settings.section"] .csp-card {padding: 6px 18px 10px;}
+[data-shortcut-modal="settings"] [data-slot="settings.section"] .csp-row {padding: 12px 0;gap: 16px;}
+@media (max-width: 720px) {:root {--claude-gap-section: 16px;--claude-gap-turn: 22px;}#root :is([data-slot="main.conversation"], [data-dockkit-pane]) {--claude-content-inset: 12px;--claude-conversation-edge: 10px;}#root [data-conversation-content] [data-conversation-scroll] {padding-block-start: var(--claude-gap-related);}#root [class*="_composerHero"] {gap: var(--claude-gap-controls);padding-block-end: var(--claude-gap-block);}nav.csb[data-csb-v2].csb-expanded {padding-inline: 8px;}}

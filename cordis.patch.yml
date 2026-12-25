@@ -1,0 +1,8 @@
+# The suite renders the custom sidebar and uses the host workspace and context-menu services.
+- id: ui-sidebar
+  name: '@deepseek-ai/dsh-client-ui-sidebar'
+  disabled: true
+
+- insert:
+    - id: claude-suite
+      name: dsh-claude-suite

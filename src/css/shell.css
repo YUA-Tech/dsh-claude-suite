@@ -1,0 +1,35 @@
+#root :is([data-cs-rail-column="sidebar"],[class*="_sidebarCol"]) :is(button,[role="treeitem"],[class*="_navCell"]):not(.csb button){transition:var(--claude-state-transition)}
+#root [data-composer-card] :is(button,[class*="_trigger"]){transition:var(--claude-state-transition)}
+body :is([role="menu"],[role="listbox"]):not(.csb-menu) :is(button,[role="menuitem"],[role="option"]){transition:var(--claude-state-transition)}
+#root [data-code-block-banner] button,#root [class*="_markdown"] button{transition:var(--claude-state-transition)}
+body [data-open-target][data-size]{border:0;border-radius:var(--claude-radius-sm,12px);corner-shape:var(--claude-corner-shape);background:var(--claude-solid-pill);box-shadow:var(--claude-shadow-control);transition:var(--claude-state-transition)}
+body [data-open-target][data-size="compact"]{border-radius:var(--claude-radius-xs,10px)}
+body [data-open-target][data-size]>button{background:transparent;transition:var(--claude-state-transition)}
+body [data-open-target][data-size]>button+button{border-left:1px solid var(--claude-control-divider)}
+body [data-open-target][data-size]>button:hover:not(:disabled){background:var(--claude-control-hover-fill)}
+body [data-open-target][data-size]>button:active:not(:disabled){background:var(--claude-control-press-fill)}
+body [data-open-target][data-size]:has(>button:hover){box-shadow:var(--claude-shadow-control-hover)}
+#root :is([data-cs-rail-column="sidebar"],[class*="_sidebarCol"]){--claude-sidebar-control:#fbfaf6;--claude-sidebar-hover:#ebe8df;--claude-sidebar-selected:#e5e1d6;--claude-sidebar-edge:rgba(71,63,49,.17);--claude-sidebar-edge-strong:rgba(71,63,49,.13);--claude-sidebar-edge-hover:rgba(71,63,49,.22);--claude-sidebar-hover-fill:rgba(255,255,255,.42);--claude-sidebar-press-fill:rgba(61,52,39,.06);--claude-sidebar-shadow:var(--claude-shadow-contact),var(--claude-shadow-lift),var(--claude-shadow-ambient);--claude-sidebar-shadow-hover:var(--claude-shadow-contact-hover),var(--claude-shadow-lift-hover),var(--claude-shadow-ambient-hover)}
+:is(body[data-ds-dark-theme],html[data-theme="dark"]) #root :is([data-cs-rail-column="sidebar"],[class*="_sidebarCol"]){--claude-sidebar-control:#30302e;--claude-sidebar-hover:#383732;--claude-sidebar-selected:#444139;--claude-sidebar-edge:rgba(222,220,209,.17);--claude-sidebar-edge-strong:rgba(222,220,209,.11);--claude-sidebar-edge-hover:rgba(222,220,209,.18);--claude-sidebar-hover-fill:rgba(255,255,255,.05);--claude-sidebar-press-fill:rgba(12,10,8,.18);--claude-sidebar-shadow:var(--claude-shadow-contact),var(--claude-shadow-lift),var(--claude-shadow-ambient);--claude-sidebar-shadow-hover:var(--claude-shadow-contact-hover),var(--claude-shadow-lift-hover),var(--claude-shadow-ambient-hover)}
+@media(forced-colors:none){#root :not([data-sidebar-drawer])>:is([data-cs-rail-column="sidebar"],[class*="_sidebarCol"]):has(nav.csb){border-inline-end:1px solid var(--claude-edge-hairline)}}
+#root [class*="titleGroup"] [class*="previewBadg"]{display:none}
+#root [class*="_composerHero"]{width:100%;max-width:min(740px,var(--dsh-composer-card-max-width,740px))}
+@media(prefers-reduced-motion:no-preference){:is(#root[data-claude-home-enter="boot"],#root [data-claude-home-enter="boot"]) [class*="_composerHero"] [class*="_titleGroup"]:not([class*="_headline"] *),:is(#root[data-claude-home-enter="boot"],#root [data-claude-home-enter="boot"]) [class*="_stack"]>[class*="_headline"]{animation:claude-home-title-in calc(680ms * var(--motion,1)) var(--e-settle) backwards}:is(#root[data-claude-home-enter="return"],#root [data-claude-home-enter="return"]) [class*="_composerHero"] [class*="_titleGroup"]:not([class*="_headline"] *),:is(#root[data-claude-home-enter="return"],#root [data-claude-home-enter="return"]) [class*="_stack"]>[class*="_headline"]{animation:claude-home-return-in calc(490ms * var(--motion,1)) var(--e-enter) backwards}:is(#root[data-claude-home-enter="first"],#root [data-claude-home-enter="first"]) [class*="_composerHero"] [class*="_titleGroup"]:not([class*="_headline"] *),:is(#root[data-claude-home-enter="first"],#root [data-claude-home-enter="first"]) [class*="_stack"]>[class*="_headline"]{animation:claude-home-title-in calc(680ms * var(--motion,1)) var(--e-settle) backwards}:is(#root[data-claude-home-enter="fast"],#root [data-claude-home-enter="fast"]) [class*="_composerHero"] [class*="_titleGroup"]:not([class*="_headline"] *),:is(#root[data-claude-home-enter="fast"],#root [data-claude-home-enter="fast"]) [class*="_stack"]>[class*="_headline"]{animation:claude-home-return-in calc(490ms * var(--motion,1)) var(--e-enter) backwards}}
+@media(forced-colors:active){[data-claude-home-enter] :is([class*="_titleGroup"],[class*="_headline"]){animation:none!important}body [data-open-target][data-size]{border:1px solid ButtonText;box-shadow:none}}
+@keyframes claude-home-title-in{0%{opacity:0;transform:translate3d(0,14px,0)}68%{opacity:1}100%{transform:none}}
+@keyframes claude-home-return-in{0%{opacity:0;transform:translate3d(0,10px,0)}68%{opacity:1}100%{transform:none}}
+:root[data-claude-cse-motion-policy="quiet"] :is(#root[data-claude-home-enter],#root [data-claude-home-enter]) [class*="_composerHero"] :is([class*="_titleGroup"],[data-composer-card],[class*="_heroWorkspaceRow"],.csu-chips),:root[data-claude-cse-motion-policy="quiet"] :is(#root[data-claude-home-enter],#root [data-claude-home-enter]) [class*="_stack"]>[class*="_headline"]{animation:none}
+.claude-composer-morph-proxy{position:fixed;z-index:48;pointer-events:none;box-sizing:border-box;margin:0;padding:0;background:var(--claude-surface-l1-bg);border:0;corner-shape:var(--claude-corner-shape);background-clip:padding-box;box-shadow:var(--claude-surface-l1-shadow);contain:layout paint style;overflow:hidden}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){.claude-composer-morph-proxy{display:none}}
+
+/* GSAP SplitText owns the greeting span (never the streaming transcript). The
+   deferred chunk may take a tick to arrive: keep its own CSS entrance from
+   racing, and if the chunk cannot load the pending attribute is removed so the
+   original CSS entrance still plays. The mask gets a little bleed room for
+   descenders and round CJK terminals; negative block margins keep the line box
+   at the host's original height. */
+:root[data-cs-title-pending] #root [class*="_composerHero"] [class*="_titleGroup"],
+:root[data-cs-title-pending] #root [class*="_stack"]>[class*="_headline"]{animation:none!important}
+:root[data-cs-title-motion="on"] :is(.cs-title-line-mask,.cs-title-line){display:block}
+:root[data-cs-title-motion="on"] :is(.cs-title-word,.cs-title-char){display:inline-block}
+:root[data-cs-title-motion="on"] .cs-title-line-mask{padding-block:.08em .16em;margin-block:-.08em -.16em}

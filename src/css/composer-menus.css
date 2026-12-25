@@ -1,0 +1,24 @@
+@media not all {
+body [data-claude-composer-menu]{--dsw-elevation-stroke-color:transparent;border:0;border-radius:var(--claude-radius-lg,20px);corner-shape:var(--claude-corner-shape);background-clip:padding-box;box-shadow:var(--claude-shadow-popup);max-inline-size:calc(100dvw - 24px);overscroll-behavior:contain}
+body [data-claude-composer-menu]:not([data-claude-ghost]){transform-origin:var(--claude-picker-origin,var(--claude-origin,85% bottom))}
+body [data-claude-composer-menu="workspace"]{min-inline-size:min(184px,calc(100dvw - 24px))}
+body [data-claude-composer-menu="agent"]{inline-size:min(340px,calc(100dvw - 24px))}
+body [data-claude-composer-menu="model"]{min-inline-size:min(268px,calc(100dvw - 24px));max-inline-size:min(400px,calc(100dvw - 24px));padding:6px;--claude-picker-inset:7px}
+body [data-claude-composer-menu="model"]>[class*="_groups"][role="menu"]{border:0;box-shadow:none}
+body [data-claude-composer-menu] :is([class*="_viewport"],[class*="_groups"]){overscroll-behavior:contain;scroll-padding-block:5px}
+body [data-claude-composer-menu] :is(button[role="menuitem"],button[role="menuitemradio"]){border-radius:calc(var(--claude-radius-lg,20px) - 6px);corner-shape:var(--claude-corner-shape);cursor:pointer;transition:background-color calc(110ms * var(--motion,1)) var(--e-out,ease),color calc(110ms * var(--motion,1)) var(--e-out,ease)}
+body [data-claude-composer-menu]:not([data-claude-ghost]) :is(button[role="menuitem"],button[role="menuitemradio"]):not(:disabled):not([class*="_selected"]):not([aria-checked="true"]):hover{background-color:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+body [data-claude-composer-menu]:not([data-claude-ghost]) :is(button[role="menuitem"],button[role="menuitemradio"]):not(:disabled):active{background-color:var(--dsw-alias-interactive-bg-active)}
+body [data-claude-composer-menu] :is(button[class*="_selected"],button[aria-checked="true"]){background-color:var(--claude-selection-fill);color:var(--dsw-alias-label-primary)}
+body [data-claude-composer-menu]:not([data-claude-ghost]) :is(button[class*="_selected"],button[aria-checked="true"]):not(:disabled):hover{background-color:var(--claude-selection-fill);background-color:color-mix(in srgb,var(--claude-selection-fill) 86%,var(--dsw-alias-brand-primary) 14%);color:var(--dsw-alias-label-primary)}
+body [data-claude-composer-menu] :is(button[class*="_selected"],button[aria-checked="true"]) [data-icon*="check"]{color:var(--claude-selection-mark)}
+body [data-claude-composer-menu] :is(button[role="menuitem"],button[role="menuitemradio"]):focus-visible{outline:none;box-shadow:var(--claude-depth-focus)}
+body [data-claude-composer-menu="agent"] button[class*="_item"]{padding:8px 10px}
+body [data-claude-composer-menu="agent"] [class*="_desc"]{line-height:1.45;overflow-wrap:anywhere;color:var(--dsw-alias-label-secondary)}
+body [data-claude-composer-menu="model"] [class*="_searchRow"] [class*="_search"]{border:0;border-radius:calc(var(--claude-radius-lg,20px) - 6px);corner-shape:var(--claude-corner-shape);background:var(--claude-solid-pill);box-shadow:var(--claude-depth-pill);padding:6px var(--claude-picker-inset);transition:background-color calc(160ms * var(--motion,1)) var(--claude-field-ease),box-shadow calc(180ms * var(--motion,1)) var(--claude-field-ease)}
+body [data-claude-composer-menu="model"] [class*="_searchRow"] [class*="_search"]:focus-within{background:var(--claude-solid-pill-hover);box-shadow:var(--claude-depth-focus)}
+body [data-claude-composer-menu="model"] [class*="_searchRow"] [class*="_search"]>input{background:transparent!important;border-color:transparent!important;box-shadow:none!important;outline:none!important}
+body [data-claude-composer-menu="model"] [class*="_searchRow"] [class*="_searchWithQuery"]:has(input){padding-inline-end:33px}
+body [data-claude-composer-menu="model"] [class*="_modelName"]{overflow-wrap:anywhere}
+@media(forced-colors:active){body [data-claude-composer-menu]{border-color:CanvasText;box-shadow:none}body [data-claude-composer-menu] :is(button[class*="_selected"],button[aria-checked="true"]){forced-color-adjust:none;background:Highlight;color:HighlightText}body [data-claude-composer-menu] :is(button[class*="_selected"],button[aria-checked="true"]) :is([data-icon*="check"],[class*="_desc"]){color:inherit}body [data-claude-composer-menu] :is(button[class*="_selected"],button[aria-checked="true"]):focus-visible{outline-color:HighlightText}}
+}

@@ -1,0 +1,153 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: suite-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  anchors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare host package markers with the reviewed matrix
+        run: |
+          root=$(mktemp -d)
+          node tools/ci/host-anchors.mjs --packages > "$root/packages"
+          while read -r version name; do
+            dir="$root/$version/$name"
+            mkdir -p "$dir"
+            npm pack --silent --ignore-scripts --pack-destination "$dir" "@deepseek-ai/dsh-$name@$version"
+            tar -xzf "$dir"/*.tgz -C "$dir"
+          done < "$root/packages"
+          npm run check:anchors -- "$root" --check
+  gate:
+    outputs:
+      versions: ${{ steps.compat.outputs.versions }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: 20 }
+          - { os: ubuntu-latest, node: 22 }
+          - { os: windows-latest, node: 24 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Bind release links to the GitHub repository
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: node tools/ci/repository.mjs
+      - run: npm ci
+      # Node 20 has no native test coverage threshold flags.
+      - run: npm run gate:compat
+        if: matrix.node == 20
+      - run: npm run gate
+        if: matrix.node != 20
+      - name: Verify long conversation layout in Chrome
+        if: matrix.node == 22
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+          # Measured 748-763 ms for the first pass and 0.8-1 ms of scheduler CPU.
+          # The wall-clock ceiling is loose because a shared runner is slower;
+          # the CPU ceiling is tight because that work does not scale with load.
+          HISTORY_SETUP_MAX_MS: "3000"
+          HISTORY_MAX_MS: "20"
+        run: npm run bench:history
+      - uses: actions/upload-artifact@v4
+        if: matrix.node == 22
+        with:
+          name: clean-source
+          path: dist/*-src-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - id: compat
+        shell: bash
+        run: |
+          node -e "console.log('versions='+JSON.stringify(require('./package.json').engines.dsh.split(' || ')))" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: matrix.node == 22
+        with:
+          name: tested-package
+          path: dist/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  storage:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ${{ fromJSON(needs.gate.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-package
+          path: dist
+      - name: Test the packed deletion handler on temporary JSONL stores
+        run: |
+          mkdir -p matrix
+          tar -xzf dist/*.tgz -C matrix
+          cp tools/ci/storage-smoke.mjs matrix/
+          cd matrix
+          npm init -y
+          npm install --no-audit --no-fund --save-exact "@deepseek-ai/dsh-session-persistence-jsonl@${{ matrix.dsh }}"
+          node storage-smoke.mjs package "${{ matrix.dsh }}"
+      - name: Check SQLite refusal and retained session
+        if: matrix.dsh == '0.3.0-rc.2'
+        run: |
+          cp tools/ci/sqlite-smoke.mjs matrix/
+          cd matrix
+          npm install --no-audit --no-fund --save-exact "@deepseek-ai/dsh-session-persistence-sqlite@${{ matrix.dsh }}"
+          node sqlite-smoke.mjs package
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [anchors, gate, storage]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-package
+          path: dist
+      - name: Publish the tested tarball with provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(dist/*.tgz)
+          test "${#files[@]}" -eq 1
+          file="${files[0]}"
+          tar -xOf "$file" package/package.json > manifest.json
+          node -e '
+            const p = require("./manifest.json");
+            const base = "https://github.com/" + process.env.GITHUB_REPOSITORY;
+            if (p.name !== "dsh-claude-suite" || "v" + p.version !== process.env.GITHUB_REF_NAME ||
+                p.repository.url !== "git+" + base + ".git" || p.homepage !== base + "#readme" ||
+                p.bugs.url !== base + "/issues" || p.license !== "MIT" || !p.keywords.length)
+              throw Error("Release metadata mismatch");
+          '
+          channel=latest
+          if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then channel=next; fi
+          npm publish "$file" --access public --provenance --tag "$channel" --registry=https://registry.npmjs.org

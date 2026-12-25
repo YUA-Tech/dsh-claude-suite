@@ -1,0 +1,92 @@
+/* Keep all layout rules local to the deferred personalization pane. */
+.csp-wrap {
+  --panel-edge:var(--claude-edge-hairline,rgb(128 128 128/.18));
+  --panel-ink:var(--dsw-alias-label-primary);
+  --panel-muted:var(--dsw-alias-label-secondary);
+  gap:16px;line-height:1.5;
+}
+.csp-wrap .csp-tabs {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  --cap-inset:4px;padding:4px;gap:2px;
+}
+.csp-wrap .csp-tab {
+  padding:9px 4px;white-space:normal;text-wrap:balance;
+  font-size:13px;line-height:18px;min-width:0;overflow-wrap:anywhere;
+}
+.csp-wrap .csp-card {padding:0 20px 5px;border-radius:var(--claude-radius-lg,20px);corner-shape:var(--claude-corner-shape);min-width:0}
+.csp-wrap .csp-head {padding:18px 0 15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.csp-wrap .csp-head h3 {font-size:16px;line-height:23px;letter-spacing:0}
+.csp-wrap :is(.csp-note,.csp-desc) {color:var(--panel-muted);line-height:1.6;text-wrap:pretty}
+.csp-wrap .csp-row {padding:14px 0;border-color:var(--panel-edge);column-gap:16px}
+.csp-wrap .csp-text {gap:4px}
+.csp-wrap .csp-lab {font-size:13px;font-weight:550;line-height:20px}
+.csp-wrap .csp-row:has(>.csp-switch) {grid-template-columns:minmax(0,1fr) auto}
+.csp-wrap .csp-row:has(>input.csp-field) {grid-template-columns:minmax(0,1fr) minmax(0,42%)}
+.csp-wrap input.csp-field {padding:9px 12px;font-size:13px;border-radius:var(--claude-radius-sm,12px);corner-shape:var(--claude-corner-shape)}
+.csp-wrap .csp-row.csp-row-choice {gap:9px;padding-block:15px}
+.csp-wrap .csp-row.csp-row-choice>.csp-pills {
+  box-sizing:border-box;--cap-inset:3px;padding:3px;gap:2px;
+}
+.csp-wrap .csp-row-choice .csp-pill {padding:7px 5px;line-height:18px;overflow-wrap:anywhere}
+.csp-wrap .csp-row-choice .csp-pill.is-on,.csp-wrap .csp-tab.is-on {font-weight:600}
+.csp-wrap>.csp-note {margin:-4px 4px 0;font-size:12px}
+.csp-wrap>.csp-note[role=status] {color:var(--dsw-alias-state-error-primary,#bc6546)}
+.csp-wrap .cs-studio label.csp-row {grid-template-columns:minmax(7em,1fr) minmax(0,1.65fr);font-variant-numeric:tabular-nums}
+.csp-wrap .cs-studio input[type=range] {width:100%;margin:0}
+.csp-wrap .cs-studio .csp-actions {display:flex;flex-wrap:wrap;gap:8px}
+.csp-wrap .cs-studio summary {padding-block:13px;line-height:20px;font-weight:550}
+.csp-wrap .csp-health-row {min-height:32px;flex-wrap:wrap;gap:5px 9px}
+.csp-wrap .csp-health-name {overflow-wrap:anywhere}
+.csp-wrap .csp-health-hint {color:var(--panel-muted);font-size:12px;line-height:1.55}
+@container (max-width:460px) {
+  .csp-wrap .csp-card {padding-inline:14px}
+  .csp-wrap .csp-head {flex-direction:column}
+  .csp-wrap .csp-row:has(>input.csp-field) {grid-template-columns:minmax(0,1fr);gap:8px}
+  .csp-wrap .csp-row.csp-row-choice>.csp-pills {grid-template-columns:repeat(auto-fit,minmax(min(60px,100%),1fr))}
+}
+@container (max-width:355px) {
+  .csp-wrap .csp-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .csp-wrap .cs-studio label.csp-row {grid-template-columns:minmax(0,1fr);gap:6px}
+}
+
+.csp-wrap .cs-studio>.csp-pills {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));box-sizing:border-box;
+  --cap-inset:3px;padding:3px;gap:2px;margin-block:8px 14px;width:100%;
+}
+.csp-wrap .cs-studio>.csp-pills .csp-pill {padding:7px 5px;line-height:18px}
+.csp-wrap .cs-studio>.csp-pills .csp-pill.is-on {font-weight:600}
+.csp-wrap .cs-studio .csp-health {gap:5px 22px;padding:14px;margin-block:12px}
+.csp-wrap .csp-health-title {font-size:13px;line-height:20px}
+.csp-wrap .cs-studio .csp-health-missing {
+  max-width:100%;color:var(--panel-muted);font-size:12px;text-align:start;
+}
+.csp-wrap .csp-health-missing[open] {flex-basis:100%;padding-inline-start:16px}
+.csp-wrap .cs-studio .csp-health-missing summary {padding:3px 0}
+@container (min-width:440px) {
+  .csp-wrap .csp-health:has(.csp-switch) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .csp-wrap .csp-health :is(.csp-health-title,.csp-health-hint) {grid-column:1/-1}
+}
+
+/* A single native range retains keyboard operation and platform forced colours. */
+@media (forced-colors:none) {
+  .csp-wrap .cs-studio input[type=range] {
+    --rail:color-mix(in srgb,currentColor 12%,transparent);
+    --fill:var(--dsw-alias-brand-primary,#d88768);
+    appearance:none;background:transparent;color:var(--panel-ink);height:26px;cursor:pointer;
+    padding:0;border:0;box-shadow:none;border-radius:999px;
+  }
+  .csp-wrap .cs-studio input[type=range]::-webkit-slider-runnable-track {
+    border-radius:999px;corner-shape:round;height:6px;border:0;
+    background:linear-gradient(to right,var(--fill) var(--progress),var(--rail) var(--progress));
+    box-shadow:inset 0 1px 3px rgb(0 0 0 / .09);
+  }
+  .csp-wrap .cs-studio input[type=range]::-webkit-slider-thumb {
+    appearance:none;width:16px;height:16px;margin-top:-5px;border:0;
+    border-radius:50%;corner-shape:round;background:var(--fill);
+    box-shadow:0 1px 4px rgb(0 0 0 / .22),0 0 0 3px color-mix(in srgb,var(--fill) 12%,transparent);
+  }
+  .csp-wrap .cs-studio input[type=range]:is(:hover,:active)::-webkit-slider-thumb {
+    box-shadow:0 2px 5px rgb(0 0 0 / .18),0 0 0 5px color-mix(in srgb,var(--fill) 17%,transparent);
+  }
+  .csp-wrap .cs-studio input[type=range]:focus-visible {outline:none;box-shadow:var(--claude-depth-focus)}
+}

@@ -1,0 +1,115 @@
+{
+  "name": "dsh-claude-suite",
+  "version": "1.0.2",
+  "description": "Experience suite for DeepSeek Harness: warm paper theme, continuous motion system, six-state corner dots, incremental streaming fade, and a session sidebar",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "theme",
+    "claude",
+    "sidebar",
+    "motion",
+    "streaming",
+    "deepseek",
+    "deepseek-harness",
+    "personalization",
+    "usage-heatmap"
+  ],
+  "license": "MIT",
+  "author": "DSH Claude Suite Contributors",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./lib/client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/client.js",
+    "lib/client.lazy.js",
+    "lib/session-delete.js",
+    "lib/server/",
+    "cordis.patch.yml",
+    "icon.svg",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "README.md",
+    "README.en.md",
+    "NOTICE.md",
+    "LICENSE",
+    "fonts/NOTICE.md",
+    "fonts/noto-serif-sc/OFL.txt",
+    "fonts/eb-garamond/OFL.txt",
+    "BUILD.json",
+    "docs/"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node tools/build/compile.mjs",
+    "test": "node tools/build/run-tests.mjs core",
+    "test:special": "node tools/build/run-tests.mjs special",
+    "test:release": "node tools/build/run-tests.mjs release",
+    "test:all": "node tools/build/run-tests.mjs all",
+    "test:coverage": "node tools/build/run-tests.mjs all --coverage",
+    "check:naming": "node tools/ci/check-naming.mjs",
+    "audit": "node --experimental-vm-modules audit.mjs",
+    "fonts": "node test/verify-font-assets.mjs",
+    "check:anchors": "node tools/ci/host-anchors.mjs",
+    "gate:prepare": "npm run build && npm run audit && npm run check:naming && npm run fonts && npm run pack:artifact",
+    "gate:compat": "npm run gate:prepare && npm run test:all",
+    "gate": "npm run gate:prepare && npm run test:coverage && npm run pack:source",
+    "pack:artifact": "node tools/build/pack.mjs",
+    "pack:source": "node tools/build/pack-source.mjs",
+    "bench": "node tools/bench/benchmark.mjs && node tools/bench/bench-stream.mjs",
+    "bench:history": "node tools/bench/bench-history.mjs",
+    "evidence": "node -e \"require('node:fs').mkdirSync('evidence',{recursive:true})\" && node tools/assets/dots-sheet.mjs > evidence/corner-dots.svg",
+    "prepublishOnly": "npm run gate"
+  },
+  "dependencies": {
+    "@fontsource-variable/eb-garamond": "5.3.0",
+    "@fontsource-variable/noto-serif-sc": "5.3.2"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "esbuild": "0.25.12",
+    "gsap": "3.15.1",
+    "morphicons": "2.0.2",
+    "motion": "15.0.3",
+    "playwright-core": "1.66.1",
+    "terser": "5.44.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wang12-tech/dsh-claude-suite.git"
+  },
+  "homepage": "https://github.com/wang12-tech/dsh-claude-suite#readme",
+  "bugs": {
+    "url": "https://github.com/wang12-tech/dsh-claude-suite/issues"
+  }
+}

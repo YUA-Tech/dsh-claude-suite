@@ -1,0 +1,212 @@
+@media not all {
+/* Settings surfaces share the field palette, with material depth supplied by three blurred shadows. */
+body [data-shortcut-modal="settings"] {
+  --settings-material-contact: var(--claude-field-contact);
+  --settings-material-lift: var(--claude-field-lift);
+  --settings-material-ambient: var(--claude-field-ambient);
+  --settings-material-edge: color-mix(in srgb, var(--claude-field-edge) 25%, transparent);
+  --settings-material-focus: var(--claude-depth-focus-card);
+}
+
+@media (forced-colors: none) {
+  body [data-shortcut-modal="settings"] [data-slot="settings.section"] {
+    & :is(div, article, li, section):is(
+      [class$="_card"], [class*="_card "], [class*="_card_"],
+      [class*="_balanceCard"], [class*="_rowCard"], [class*="_addCard"],
+      [class*="_setupCard"], .csp-card
+    ) {
+      border: 0 !important;
+      border-color: transparent !important;
+      border-radius: var(--claude-radius-lg, 20px);
+      corner-shape: var(--claude-corner-shape);
+      background-color: var(--claude-solid-surface, var(--dsw-alias-settings-card-fill));
+      background-clip: padding-box;
+      box-shadow: var(--claude-depth-card);
+    }
+    & [class*="_cardActive"] {
+      background-color: var(--claude-selection-fill);
+    }
+    & :is([class*="_cardActive"], [class*="_cardBroken"]):focus-within {
+      box-shadow: var(--claude-depth-focus-card);
+    }
+    & [class*="_cardBroken"] {
+      box-shadow: var(--claude-depth-focus-error);
+    }
+    & :is([class*="_balanceCard"], [class*="_rowCard"]) > [class*="_divider"] {
+      border-top-color: var(--settings-material-edge);
+    }
+    & .csp-pills {
+      border: 0;
+      border-color: transparent;
+      border-radius: var(--claude-radius-sm, 12px);
+      corner-shape: var(--claude-corner-shape);
+      box-shadow: var(--claude-depth-pill);
+    }
+    & div:has(> [data-slot="settings.general.group"]) {
+      corner-shape: var(--claude-corner-shape);
+    }
+  }
+
+  body [data-shortcut-modal="settings"] :is(
+    [data-slot="settings.action"] button:not([role="switch"]),
+    button[class*="_navCell"], button[class$="_close"], button[class*="_close "], button[class*="_close_"],
+    [data-slot="settings.section"] :is(
+      :is(a, button)[class*="_linkButton"], a[class*="_accountInfo"],
+      button:is([class*="_primaryButton"], [class*="_secondaryButton"], [class*="_dangerButton"],
+        [class*="_addButton"], [class*="_addModelButton"], [class*="_creatorButton"],
+        [class*="_iconButton"], [class*="_helpButton"], [class*="_textAction"], [class*="_foldToggle"],
+        [class*="_themeCube"], [class*="_selector"]),
+      [role="combobox"][class*="_selector"], [class*="_stepper"],
+      .csp-btn, .csp-pill
+    )
+  ) {
+    --settings-contact: var(--settings-material-contact);
+    border-color: transparent !important;
+    corner-shape: var(--claude-corner-shape);
+    &:not([role="switch"], .csp-switch) {
+      border-radius: var(--claude-radius-sm, 12px);
+    }
+    &[class*="_themeCube"] {
+      border-radius: var(--claude-radius-lg, 20px);
+    }
+    &:not(:is([class*="_navCell"], [class*="_close"], .csp-pill)) {
+      box-shadow: var(--settings-contact), var(--settings-material-lift), var(--settings-material-ambient);
+      &:is(:hover, :active, [aria-current="page"], [aria-pressed="true"], .is-on):not(:disabled, [aria-disabled="true"]) {
+        box-shadow: var(--settings-contact), var(--settings-material-lift), var(--settings-material-ambient);
+      }
+    }
+    &:focus-visible {
+      outline: none !important;
+      box-shadow: var(--claude-depth-focus) !important;
+    }
+    &:is(:disabled, [aria-disabled="true"]):not(:focus-visible) {
+      box-shadow: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color calc(135ms * var(--motion, 1)) var(--claude-field-ease, ease-out),
+        box-shadow calc(145ms * var(--motion, 1)) var(--claude-field-ease, ease-out);
+    }
+    @media (prefers-contrast: more) {
+      &:focus-visible {
+        outline: 2px solid var(--dsw-focus-ring-color, var(--claude-field-focus)) !important;
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  body [data-shortcut-modal="settings"] [data-slot="settings.section"] {
+    & :is(a, button)[class*="_linkButton"] {
+      --account-action-fill: var(--claude-solid-pill, var(--dsw-alias-settings-card-fill));
+      --account-action-hover: var(--claude-solid-pill-hover, var(--dsw-alias-interactive-bg-hover));
+      --account-action-press: var(--claude-solid-pill-active, var(--account-action-hover));
+      background-color: var(--account-action-fill);
+      background-clip: padding-box;
+      &:is([class$="_primary"], [class*="_primary "], [class*="_primary_"]) {
+        --account-action-fill: var(--dsw-alias-button-primary-fill);
+        --account-action-hover: var(--dsw-alias-button-primary-hover, var(--account-action-fill));
+        --account-action-press: color-mix(in srgb, var(--account-action-fill) 88%, var(--dsw-alias-label-primary));
+      }
+      @media (hover: hover) {
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+          background-color: var(--account-action-hover);
+        }
+      }
+      &:active:not(:disabled, [aria-disabled="true"]) {
+        background-color: var(--account-action-press);
+      }
+    }
+    & a[class*="_accountInfo"] {
+      padding: 2px 6px;
+      background-color: var(--claude-solid-pill, var(--dsw-alias-settings-card-fill));
+      &:hover { background-color: var(--claude-solid-pill-hover, var(--dsw-alias-interactive-bg-hover)); }
+    }
+  }
+
+  body [data-shortcut-modal="settings"] :is(
+    [data-slot^="settings.general."] button:not([role="switch"],[role="radio"],[role="tab"],[class*="_themeCube"],[class*="_primary"],[class*="_danger"],[class*="_close"],[class*="_clear"],[class*="_inlineAction"],[class*="_rowButton"],[class*="_stepper"] button),
+    [data-slot="settings.section"] button:is([class*="_rowAction"],[class$="_button"],[class*="_button "],[class*="_workspaceButton"],[class*="_actionButton"],[class*="_signInButton"],[class*="_dialogButton"]):not([role="switch"],[role="radio"],[class*="_primary"],[class*="_danger"],[class*="_rowButton"])
+  ) {
+    border: 0 !important;
+    border-width: 0 !important;
+    border-color: transparent !important;
+    border-radius: var(--claude-radius-sm, 12px) !important;
+    corner-shape: var(--claude-corner-shape);
+    background: var(--claude-solid-pill) !important;
+    background-clip: padding-box;
+    box-shadow: var(--claude-depth-pill) !important;
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--claude-solid-pill-hover) !important;
+      box-shadow: var(--claude-depth-pill-hover) !important;
+    }
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      background: var(--claude-solid-pill-active) !important;
+      box-shadow: var(--claude-depth-pill) !important;
+    }
+    &:focus-visible {
+      outline: none !important;
+      box-shadow: var(--claude-depth-focus) !important;
+    }
+    &:is(:disabled, [aria-disabled="true"]):not(:focus-visible) {
+      box-shadow: none !important;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color var(--claude-surface-transition, 140ms ease),
+        box-shadow var(--claude-surface-transition, 140ms ease);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  body [data-shortcut-modal="settings"] :is(
+    [data-slot^="settings.general."] button:not([role="switch"],[role="radio"],[role="tab"],[class*="_themeCube"],[class*="_primary"],[class*="_danger"],[class*="_close"],[class*="_clear"],[class*="_inlineAction"],[class*="_rowButton"],[class*="_stepper"] button),
+    [data-slot="settings.section"] button:is([class*="_rowAction"],[class$="_button"],[class*="_button "],[class*="_workspaceButton"],[class*="_actionButton"],[class*="_signInButton"],[class*="_dialogButton"]):not([role="switch"],[role="radio"],[class*="_primary"],[class*="_danger"],[class*="_rowButton"])
+  ) {
+    border: 1px solid ButtonText !important;
+    box-shadow: none !important;
+  }
+}
+
+}
+
+@media (forced-colors:none) and (prefers-contrast:no-preference) {
+  /* Keep the host's horizontal padding inside a single painted field. */
+  :is(#root,body) [data-shortcut-modal="settings"] :is([data-slot="settings.section"],[data-slot="settings.general.item"])
+  :is(div,label,span):not(.cs-studio *,.csp-wrap *,[data-claude-soft-exempt],[class$="_searchField"],[class$="_search"],[class*="_stepper"],[data-slot="settings.general.item"]):has(> input:is([type="text"],:not([type])):is(:only-child,[class*="_wrap"] > input,[data-claude-soft="control"] > input)) {
+    border:0!important;
+    outline:none!important;
+    border-radius:var(--claude-radius-sm,12px)!important;
+    corner-shape:var(--claude-corner-shape);
+    background:var(--claude-solid-pill)!important;
+    box-shadow:var(--claude-depth-pill)!important;
+
+    &:hover:not(:has(> input:disabled)) {
+      background:var(--claude-solid-pill-hover)!important;
+      box-shadow:var(--claude-depth-pill-hover)!important;
+    }
+    &:focus-within:not(:has(> input:disabled)) {
+      box-shadow:var(--claude-depth-focus)!important;
+    }
+    &:not(:has(> input:disabled)):has(> input[aria-invalid="true"]) {
+      box-shadow:var(--claude-depth-focus-error)!important;
+    }
+    & > input:is([type="text"],:not([type])) {
+      border:0!important;
+      outline:none!important;
+      background:transparent!important;
+      box-shadow:none!important;
+      min-width:0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root[data-cs-motion="on"]:not([data-cs-paused],[data-cs-disabled~="theme"],[data-claude-cse-motion-policy="quiet"]) [data-shortcut-modal="settings"] button[class*="_themeCube"] {
+    transition:background-color calc(250ms * var(--motion,1)) ease,color calc(220ms * var(--motion,1)) ease,scale calc(210ms * var(--motion,1)) cubic-bezier(.2,.78,.34,1);
+    &:active {scale:.975}
+    & svg {transition:transform calc(410ms * var(--motion,1)) cubic-bezier(.24,.8,.25,1.18)}
+    &:hover svg {transform:translateY(-1px) scale(1.08)}
+    &[aria-pressed=true] svg {transform:scale(1.12)}
+    &[aria-pressed=true]::after {animation:cs-choice-tick calc(420ms * var(--motion,1)) cubic-bezier(.24,.82,.25,1.3) both}
+  }
+}
+@keyframes cs-choice-tick {from {opacity:0;scale:.45}to {opacity:1;scale:1}}

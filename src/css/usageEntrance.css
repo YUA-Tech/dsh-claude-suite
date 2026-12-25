@@ -1,0 +1,33 @@
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .csb-usage[data-claude-cascade~="waiting"]:not(:focus-within) {
+    opacity:0;
+    translate:calc(-42% - var(--usage-dock-gap,16px)) 0;
+    clip-path:inset(-28px -28px -32px 38%);
+    animation:none!important;
+  }
+  .csb-usage[data-claude-cascade]:not(.is-hidden) {
+    --usage-drawer-spring:linear(0,.012 3%,.048 7%,.115 12%,.215 18%,.342 25%,.485 32%,.628 40%,.758 48%,.868 56%,.952 64%,1.006 72%,1.024 79%,1.018 86%,1.007 93%,1);
+    --usage-opacity-time:0s;
+    animation:
+      claude-cascade-card calc(860ms * var(--cascade-t,1)) var(--usage-drawer-spring) backwards,
+      claude-cascade-card-fade calc(420ms * var(--cascade-t,1)) cubic-bezier(.22,1,.36,1) backwards;
+  }
+  .csb-usage[data-claude-cascade]:not(.is-hidden):not([data-claude-cascade~="waiting"]) .csb-usage-heat {
+    animation:claude-cascade-heat calc(540ms * var(--cascade-t,1)) cubic-bezier(.23,.45,.28,1) calc(260ms * var(--cascade-t,1)) backwards;
+  }
+}
+@keyframes claude-cascade-card {
+  from {translate:calc(-42% - var(--usage-dock-gap,16px)) 0}
+  to {translate:0 0}
+}
+@keyframes claude-cascade-card-fade {
+  from {opacity:0;clip-path:inset(-28px -28px -32px 38%)}
+  to {opacity:1;clip-path:inset(-28px -28px -32px -28px)}
+}
+@keyframes claude-cascade-heat {
+  from,to {mask-image:linear-gradient(105deg,#000 35%,rgb(0 0 0 / .18) 65%);mask-size:320% 100%}
+  from {mask-position:100% 0}
+  to {mask-position:0 0}
+}
+.csb-usage[data-claude-cascade]:focus-within,
+.csb-usage[data-claude-cascade]:focus-within .csb-usage-heat {animation:none!important}

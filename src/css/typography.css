@@ -1,0 +1,14 @@
+html{--claude-suite-font-serif:"EB Garamond Variable","Claude Suite Serif Fallback","EB Garamond",Georgia,"Claude Suite Han Serif","Source Han Serif SC","Noto Serif SC","Songti SC",serif;--claude-suite-font-sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;--claude-suite-font-mono:ui-monospace,"Cascadia Code",Consolas,"Liberation Mono","Microsoft YaHei","PingFang SC",monospace}
+html[data-claude-serif="off"]{--claude-suite-font-serif:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+body{font-synthesis:none;-webkit-font-smoothing:antialiased;--dsw-font-family:var(--claude-suite-font-sans)!important;--ds-font-family-code:var(--claude-suite-font-mono)!important}
+#root :is([class*="_stack"]>[class*="_headline"],[class*="_titleGroup"]>span:not([class])){font-family:var(--claude-suite-font-serif)!important;font-weight:400;text-rendering:optimizeLegibility}
+#root [class*="_titleGroup"]>span:not([class]){font-size:26px;font-weight:500;letter-spacing:.04em;line-height:1.4}
+#root [class*="_markdown"] :is(h1,h2,h3,h4,h5,h6){font-family:var(--claude-suite-font-serif)!important}
+#root [class*="_markdown"] :is(h1,h2){text-rendering:optimizeLegibility}
+#root [class*="_markdown"] :is(p,li,blockquote,th,td){font-family:var(--claude-suite-font-serif)!important}
+#root :is(pre,code,kbd,samp){font-family:var(--claude-suite-font-mono)!important}
+@media (forced-colors:none) and (not (prefers-contrast:more)){:where(:focus-visible){outline:none;box-shadow:var(--claude-depth-focus)}}
+@media (forced-colors:active),(prefers-contrast:more){:where(:focus-visible){outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:2px}}
+::selection{background:rgba(182,93,64,.24)}
+:is(body[data-ds-dark-theme],html[data-theme="dark"]) ::selection{background:rgba(223,146,119,.30)}
+#root :is([data-cs-rail-column="sidebar"],[class*="_sidebarCol"]) [class*="_brandName"]>*{pointer-events:none}

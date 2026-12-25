@@ -1,0 +1,137 @@
+/* Permission-mode selector: level-coded ink plus a restrained text bloom.
+ *
+ * `permissionGlow.js` writes `data-claude-perm` (safe | warn | danger) on the
+ * trigger and `data-claude-perm-bleed` on every element between the trigger and
+ * its text that clips; everything visual lives here. The bloom is a CSS
+ * variable holding a multi-layer `text-shadow`, so a level change is a
+ * paint-only transition: no layout, no padding, no border, no hit-area change.
+ * The breathing warning animates opacity only, which the compositor runs
+ * without repainting text.
+ *
+ * Two things keep the bloom a bloom instead of a plate behind the text:
+ *
+ *   - the host clips its trigger label (`overflow:hidden`, for the ellipsis)
+ *     and an inherited text-shadow is painted by that label, so the clip cuts
+ *     the bloom to the label box and leaves a hard-edged block behind the
+ *     glyphs. `overflow: clip` + `overflow-clip-margin` re-opens the clip by
+ *     exactly the bloom's reach and keeps the ellipsis, so nothing about
+ *     layout, truncation or hit area moves;
+ *   - the stack is thin — a 1px core, a 4-6px body and two low-alpha outer
+ *     layers — and the light theme sits at roughly a third of the dark
+ *     strength, because a light surface turns any dense halo into a stain.
+ *
+ * The inks and glows are theme variables rather than per-level dark overrides:
+ * a custom property is resolved by inheritance, so the dark values need no
+ * specificity race against the level rules. */
+
+:root {
+  --claude-perm-cool: rgba(86, 128, 176, .34);
+  --claude-perm-amber: rgba(206, 148, 34, .62);
+  --claude-perm-red: rgba(206, 44, 36, .74);
+  --claude-perm-ink-warn: #8a5a0c;
+  --claude-perm-ink-danger: #b3261e;
+  /* How far a bloom may leave the label box before the clip stops it. */
+  --claude-perm-bleed: 20px;
+  /* Per-layer strength, per theme: the same hue, a different amount of it. */
+  --claude-perm-mix-safe: 30%;
+  --claude-perm-mix-core: 50%;
+  --claude-perm-mix-mid: 26%;
+  --claude-perm-mix-outer: 13%;
+  --claude-perm-mix-far: 7%;
+}
+
+/* Dark surfaces eat a glow's outer layers: raise the strength, keep the core
+   radius tight so the glyphs stay crisp instead of turning into a halo. */
+:is(html[data-theme="dark"], body[data-ds-dark-theme]) {
+  --claude-perm-cool: rgba(140, 184, 232, .42);
+  --claude-perm-amber: rgba(250, 190, 74, .72);
+  --claude-perm-red: rgba(255, 92, 78, .86);
+  --claude-perm-ink-warn: #f1c261;
+  --claude-perm-ink-danger: #ff8375;
+  --claude-perm-mix-safe: 34%;
+  --claude-perm-mix-core: 76%;
+  --claude-perm-mix-mid: 46%;
+  --claude-perm-mix-outer: 26%;
+  --claude-perm-mix-far: 14%;
+}
+
+/* Default / restricted: a faint cool halo over the host's own ink colour.
+   The `:not()` tail also lifts the transition above the composer card's own
+   `--claude-state-transition`, which does not carry `text-shadow`. */
+:is(#root, body) :is([data-slot="conversation.input.permission"], [data-shortcut-modal="settings"]) [data-claude-perm]:not([data-claude-soft-exempt]) {
+  --claude-perm-glow: 0 0 5px color-mix(in srgb, var(--claude-perm-cool) var(--claude-perm-mix-safe), transparent);
+  text-shadow: var(--claude-perm-glow);
+}
+
+/* Medium / warning: warm amber, three layers, still readable at 13px. */
+:is(#root, body) :is([data-slot="conversation.input.permission"], [data-shortcut-modal="settings"]) [data-claude-perm="warn"]:not(:disabled, [aria-disabled="true"]) {
+  --claude-perm-glow:
+    0 0 1px color-mix(in srgb, var(--claude-perm-amber) var(--claude-perm-mix-core), transparent),
+    0 0 6px color-mix(in srgb, var(--claude-perm-amber) var(--claude-perm-mix-mid), transparent),
+    0 0 13px color-mix(in srgb, var(--claude-perm-amber) var(--claude-perm-mix-outer), transparent);
+  color: var(--claude-perm-ink-warn);
+  text-shadow: var(--claude-perm-glow);
+}
+
+/* Full access: neon red, four layers, and a slow opacity breath. */
+:is(#root, body) :is([data-slot="conversation.input.permission"], [data-shortcut-modal="settings"]) [data-claude-perm="danger"]:not(:disabled, [aria-disabled="true"]) {
+  --claude-perm-glow:
+    0 0 1px color-mix(in srgb, var(--claude-perm-red) var(--claude-perm-mix-core), transparent),
+    0 0 4px color-mix(in srgb, var(--claude-perm-red) var(--claude-perm-mix-mid), transparent),
+    0 0 11px color-mix(in srgb, var(--claude-perm-red) var(--claude-perm-mix-outer), transparent),
+    0 0 22px color-mix(in srgb, var(--claude-perm-red) var(--claude-perm-mix-far), transparent);
+  color: var(--claude-perm-ink-danger);
+  text-shadow: var(--claude-perm-glow);
+}
+
+/* Re-open the host's text clip by the bloom's reach. `overflow: clip` keeps
+   the ellipsis and creates no scroll container, and the margin is the only
+   thing that changes; `permissionGlow.js` marks whichever element clips, so a
+   host that clips somewhere else needs no change here, and the composer label
+   is named directly so the bloom is right even before the first scan. */
+@supports (overflow-clip-margin: 1px) {
+  :is(#root, body) :is([data-slot="conversation.input.permission"], [data-shortcut-modal="settings"]) [data-claude-perm] [class*="_triggerLabel"],
+  :is(#root, body) [data-claude-perm-bleed] {
+    overflow: clip;
+    overflow-clip-margin: var(--claude-perm-bleed);
+  }
+}
+
+/* Switching modes cross-fades ink and glow instead of cutting. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(#root, body) :is([data-slot="conversation.input.permission"], [data-shortcut-modal="settings"]) [data-claude-perm]:not([data-claude-soft-exempt]) {
+    transition:
+      color calc(180ms * var(--motion, 1)) var(--e-out, ease-out),
+      text-shadow calc(260ms * var(--motion, 1)) var(--e-out, ease-out);
+  }
+
+  :is(#root, body) :is([data-slot="conversation.input.permission"], [data-shortcut-modal="settings"]) [data-claude-perm="danger"]:not(:disabled, [aria-disabled="true"]) {
+    animation: claude-perm-breathe calc(2600ms * var(--motion, 1)) ease-in-out infinite;
+  }
+}
+
+/* The breath dims the whole control, glyphs included, so it stays shallow: a
+   deeper dip reads as flicker on 13px text rather than as a pulse. */
+@keyframes claude-perm-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .8; }
+}
+
+/* The suite's own motion switches win over the media query. */
+:root:is([data-cs-motion="off"], [data-cs-paused], [data-claude-cse-motion-policy="off"], [data-claude-cse-motion-policy="quiet"]) [data-claude-perm] {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  :is(#root, body) [data-claude-perm] {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(#root, body) [data-claude-perm] {
+    text-shadow: none;
+  }
+}

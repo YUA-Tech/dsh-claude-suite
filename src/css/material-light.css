@@ -1,0 +1,70 @@
+/* A translucent wash over the existing paper tones. The host still owns the
+   fill and state colours. Never apply this to text rows or heatmap cells. */
+@media (forced-colors:none) and (not (prefers-contrast:more)) {
+  body {
+    --cs-light-rgb:194 99 59;
+    --cs-shade-rgb:75 47 22;
+    --cs-base-alpha:.12;
+    --cs-glaze:linear-gradient(155deg,rgb(255 255 255 / .75),rgb(255 248 230 / .08) 52%,rgb(211 135 86 / .085));
+    --cs-glint:linear-gradient(170deg,rgb(255 255 255 / .58),transparent 56%,rgb(164 91 42 / .06));
+    --cs-contact:0 1px 3px rgb(70 45 28 / .055),0 4px 10px -2px rgb(78 50 32 / .075);
+  }
+  :is(html[data-theme=dark] body,body[data-ds-dark-theme]) {
+    --cs-light-rgb:247 159 112;
+    --cs-shade-rgb:6 4 2;
+    --cs-base-alpha:.43;
+    --cs-glaze:linear-gradient(155deg,rgb(255 228 196 / .083),rgb(255 205 160 / .017) 52%,rgb(8 5 3 / .16));
+    --cs-glint:linear-gradient(170deg,rgb(255 233 206 / .09),transparent 56%,rgb(8 5 3 / .12));
+    --cs-contact:0 1px 4px rgb(8 6 4 / .26),0 5px 12px -2px rgb(8 6 4 / .32);
+  }
+  :is(html[data-claude-gradient="off"] body,html[data-claude-gradient="off"] body[data-ds-dark-theme],html[data-claude-gradient="off"][data-theme="dark"] body) {
+    --cs-glaze:none;
+    --cs-glint:none;
+  }
+  :is(body,#root) :is([data-composer-card],.csb-usage,[data-context-menu],[data-shortcut-modal=settings],.csb-menu,.csb-session-info,.csu-prompts,.csb-search,.csu-chip,.cs-stream-follow):not([data-claude-soft-exempt],:disabled) {
+    background-image:var(--cs-glaze)!important;
+    background-clip:padding-box;
+    border:0!important;
+    outline-width:0;
+    corner-shape:var(--claude-corner-shape);
+  }
+  :is(body,#root) :is(.csb-search,.csu-chip,.cs-stream-follow,.csb-usage.is-mini:not(.is-popped)):not([data-claude-soft-exempt],:disabled) {
+    background-image:var(--cs-glint)!important;
+    /* Contact, warm light, ambient shadow. No hard spread or inset stroke. */
+    --claude-depth-pill-hover:0 1px 3px rgb(var(--cs-shade-rgb) / var(--cs-base-alpha)),0 0 10px rgb(var(--cs-light-rgb) / .17),0 8px 18px -6px rgb(var(--cs-shade-rgb) / var(--cs-base-alpha));
+    --claude-depth-pill-on:var(--claude-depth-pill);
+    --usage-pill-shadow-hover:var(--claude-depth-pill-hover);
+    &.csu-chip[aria-expanded=true]:hover {box-shadow:var(--claude-depth-pill-hover)}
+    &:is(:focus-visible,:focus-within) {box-shadow:var(--claude-depth-focus)!important}
+  }
+  :is(body,#root) :is(.csu-chip,.cs-stream-follow) {corner-shape:round}
+  /* Reserve the final slot for light. A transparent resting value keeps the
+     other three layers paired during transitions, including mini to full. */
+  :is(body,#root) :is([data-composer-card],.csb-menu,.csb-session-info,.csu-prompts,.csb-usage,[data-context-menu],[data-shortcut-modal=settings]):not([data-claude-soft-exempt],.is-mini:not(.is-popped),:disabled) {
+    /* Switch only box-shadow on interaction. Changing inherited custom
+       properties here would also invalidate the contents of a large dialog. */
+    --cs-far:0 14px 30px -10px;
+    --cs-base:var(--cs-contact),var(--cs-far) rgb(var(--cs-shade-rgb) / var(--cs-base-alpha));
+    --cs-card-shadow:var(--cs-base),0 0 18px -3px transparent;
+    --cs-card-hover:var(--cs-base),0 0 18px -3px rgb(var(--cs-light-rgb) / .16);
+    --cs-card-focus:var(--cs-base),0 0 16px -2px rgb(var(--cs-light-rgb) / .32);
+    --cs-card-error:var(--cs-base),0 0 16px -2px rgb(190 56 46 / .34);
+    box-shadow:var(--cs-card-shadow)!important;
+    &:is([data-composer-card],[data-shortcut-modal=settings]) {--cs-far:0 18px 40px -12px}
+    &:hover {box-shadow:var(--cs-card-hover)!important}
+    &:is(:focus-visible,[data-composer-card]:focus-within) {box-shadow:var(--cs-card-focus)!important}
+    &[aria-invalid=true]:is(:hover,:focus-within) {box-shadow:var(--cs-card-error)!important}
+    &.is-pinned {background-color:var(--claude-solid-pill)}
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    :root:not([data-cs-paused],[data-cs-disabled~=surface],[data-cs-motion=off],[data-claude-cse-motion-policy]:not([data-claude-cse-motion-policy=full])) :is(.csb-menu,.csb-session-info,.csu-prompts) {
+      transition:box-shadow calc(180ms * var(--motion,1)) ease-out;
+    }
+  }
+  nav.csb[data-csb-v2] :is(.csb-v2-active-layer,.csb-row.is-active:not(.is-selected)) {
+    box-shadow:var(--claude-shadow-contact),var(--claude-shadow-lift);
+  }
+  :root[data-claude-cse-motion-policy=limited] :is(.csb-usage,[data-composer-card],.csb-search,.csu-chip,.cs-stream-follow) {
+    --cs-shadow-time:0ms;
+  }
+}

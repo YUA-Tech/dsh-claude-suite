@@ -1,0 +1,246 @@
+:root{--cs-reveal-ink:var(--dsw-alias-label-primary,#141413);--cs-reveal-wash:var(--dsw-alias-brand-primary,#b65d40)}
+:root:is([data-theme="dark"],:has(>body[data-ds-dark-theme])){--cs-reveal-ink:#faf9f5;--cs-reveal-wash:#df9277}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  [data-composer-input]::highlight(cs-typed-0){color:color-mix(in srgb,var(--cs-reveal-ink,var(--dsw-alias-label-primary,CanvasText)) 58%,transparent)}
+  [data-composer-input]::highlight(cs-typed-1){color:color-mix(in srgb,var(--cs-reveal-ink,var(--dsw-alias-label-primary,CanvasText)) 78%,transparent)}
+  [data-composer-input]::highlight(cs-typed-2){color:color-mix(in srgb,var(--cs-reveal-ink,var(--dsw-alias-label-primary,CanvasText)) 93%,transparent)}
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root:not([data-cs-disabled~="composer"]) [data-claude-cascade~="waiting"]:not([data-claude-cascade~="morph"],[data-claude-input-ready]) [data-composer-card],
+  [data-claude-cascade~="waiting"]:not([data-claude-input-ready]) [class*="_heroWorkspaceRow"]:not(:focus-within),
+  [data-claude-cascade~="waiting"] .csu-chips:not(:focus-within,[data-edited]) .csu-chip {opacity:0;animation:none!important;}
+  /* Prevent opacity transitions from overriding the first keyframe. */
+  #root [data-claude-cascade] [class*="_composerHero"] :is([data-composer-card],[class*="_heroWorkspaceRow"]),
+  #root[data-claude-cascade] [class*="_composerHero"] :is([data-composer-card],[class*="_heroWorkspaceRow"]) {
+    transition-property:background-color,border-color,color,box-shadow !important;
+  }
+  [data-claude-cascade~="waiting"] :is([class*="_composerHero"] [class*="_titleGroup"],[class*="_stack"] > [class*="_headline"]) {opacity:0}
+  :is(#root[data-claude-home-enter],#root [data-claude-home-enter]) :is([class*="_composerHero"] [class*="_titleGroup"],[class*="_stack"] > [class*="_headline"]) {
+    animation-delay:calc(260ms * var(--cascade-t,1)) !important;
+    animation-duration:calc(780ms * var(--cascade-t,1)) !important;
+    animation-timing-function:var(--cascade-ease,var(--e-settle)) !important;
+  }
+  :root:not([data-claude-cse-motion-policy="quiet"]) [data-claude-cascade] {
+    --cascade-t:var(--motion,1);
+    --cascade-ease:cubic-bezier(.28,.2,.22,1);
+  }
+  :root:not([data-claude-cse-motion-policy="quiet"]) [data-claude-cascade~="first"] {
+    --cascade-t:calc(var(--motion,1) * .91);
+  }
+  :root:not([data-claude-cse-motion-policy="quiet"]) [data-claude-cascade~="return"] {
+    --cascade-t:calc(var(--motion,1) * .82);
+  }
+  :root:not([data-claude-cse-motion-policy="quiet"]) [data-claude-cascade~="fast"] {
+    --cascade-t:calc(var(--motion,1) * .70);
+  }
+  :root:not([data-cs-disabled~="composer"]) [data-claude-cascade]:not([data-claude-cascade~="morph"],[data-claude-input-ready]) [class*="_composerHero"] [data-composer-card]:not([data-claude-shared-morph="active"]) {
+    animation:claude-cascade-composer calc(665ms * var(--cascade-t,1)) cubic-bezier(.22,.63,.25,1) calc(180ms * var(--cascade-t,1)) backwards;
+  }
+  [data-claude-cascade]:not([data-claude-input-ready]) [class*="_composerHero"] > [class*="_heroWorkspaceRow"] {
+    animation:claude-cascade-composer calc(665ms * var(--cascade-t,1)) cubic-bezier(.22,.63,.25,1) calc(180ms * var(--cascade-t,1)) backwards;
+  }
+  [data-claude-cascade] [class*="_composerHero"] .csu-chips:not([data-edited]) .csu-chip {
+    animation:claude-cascade-chip calc(435ms * var(--cascade-t,1)) var(--cascade-ease,var(--e-settle)) calc((775ms + var(--cascade-i,0) * 120ms) * var(--cascade-t,1)) backwards;
+  }
+  .csu-chip-row > .csu-chip:nth-child(2){--cascade-i:1}
+  .csu-chip-row > .csu-chip:nth-child(3){--cascade-i:2}
+  .csu-chip-row > .csu-chip:nth-child(4){--cascade-i:3}
+  .csu-chip-row > .csu-chip:nth-child(5){--cascade-i:4}
+  .csu-chip-row > .csu-chip:nth-child(6){--cascade-i:5}
+  .csu-chip-row > .csu-chip:nth-child(7){--cascade-i:6}
+  .csu-chip-row > .csu-chip:nth-child(n+8){--cascade-i:7}
+}
+/* Keep the card near its anchor. One curve avoids a second acceleration. */
+@keyframes claude-cascade-composer {
+  from {opacity:0;translate:0 var(--home-rise,50vh)}
+  to {opacity:1;translate:0 0}
+}
+@keyframes claude-cascade-chip {
+  from {opacity:0;translate:0 10px;scale:.975}
+  to {opacity:1;translate:0 0;scale:1}
+}
+[data-claude-cascade] [class*="_composerHero"] > [class*="_heroWorkspaceRow"]:focus-within,
+[data-claude-cascade] [class*="_composerHero"] .csu-chips:focus-within .csu-chip {animation:none!important}
+.csp-wrap{--csp-r:var(--claude-radius-lg,20px);--csp-rc:var(--claude-radius-sm,12px);--csp-line:var(--claude-edge-hairline,rgb(128 128 128/.2));display:flex;flex-direction:column;gap:14px;max-width:760px;container-type:inline-size}
+.csp-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:var(--csp-rc);corner-shape:var(--claude-corner-shape);background:var(--claude-solid-tile);box-shadow:var(--claude-depth-pill)}
+.csp-tab{flex:1 1 70px;border:0;border-radius:calc(var(--csp-rc) - 4px);padding:8px 12px;font:inherit;font-size:12px;font-weight:500;line-height:18px;color:var(--dsw-alias-label-secondary);background:transparent;cursor:pointer;white-space:nowrap}
+.csp-tab:hover{color:var(--dsw-alias-label-primary);background:var(--claude-solid-pill-hover)}
+.csp-tab.is-on{background:var(--claude-selection-fill);color:var(--dsw-alias-label-primary);box-shadow:var(--claude-depth-pill)}
+.csp-tab:focus-visible{outline:none;box-shadow:var(--claude-depth-focus)}
+.csp-tabpanel{display:flex;flex-direction:column;gap:12px}
+.csp-tabpanel[hidden]{display:none}
+.csp-card{display:flex;flex-direction:column;padding:4px 18px 10px;border:0;border-radius:var(--csp-r);corner-shape:var(--claude-corner-shape);background:var(--claude-solid-surface,var(--dsw-alias-settings-card-fill));box-shadow:var(--claude-depth-card)}
+.csp-head{padding:14px 0 10px}
+.csp-head h3{margin:0;font-size:14px;font-weight:600;letter-spacing:.01em;color:var(--dsw-alias-label-primary)}
+.csp-desc,.csp-note{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
+.csp-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2fr);align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--csp-line)}
+.csp-row>:last-child{justify-self:end}
+.csp-text{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
+.csp-lab{font-size:13px;font-weight:500;color:var(--dsw-alias-label-primary)}
+.csp-pills{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:2px;border:0;border-radius:var(--csp-rc);corner-shape:var(--claude-corner-shape);background:var(--claude-solid-tile);box-shadow:var(--claude-depth-pill)}
+.csp-pill{border:0;border-radius:calc(var(--csp-rc) - 2px);padding:4px 10px;font-size:12px;line-height:18px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.csp-pill,.csp-btn,.csp-tab{transition:background-color calc(140ms * var(--motion,1)) var(--e-settle,ease),color calc(140ms * var(--motion,1)) var(--e-settle,ease),box-shadow calc(140ms * var(--motion,1)) var(--e-settle,ease)}
+.csp-pill:hover{color:var(--dsw-alias-label-primary);background:var(--claude-solid-pill-hover)}
+.csp-pill.is-on{background:var(--claude-selection-fill);color:var(--dsw-alias-label-primary);box-shadow:var(--claude-depth-pill)}
+.csp-row.csp-row-choice{grid-template-columns:minmax(0,1fr);gap:8px}
+.csp-row.csp-row-choice>.csp-text{gap:3px}
+.csp-row.csp-row-choice>.csp-pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:3px;justify-self:stretch;width:100%}
+.csp-row.csp-row-choice .csp-pill{padding:6px 10px;text-align:center}
+.csp-field,.csp-pre,.csp-btn{border:0;border-radius:var(--csp-rc);corner-shape:var(--claude-corner-shape);color:var(--dsw-alias-label-primary);background:var(--claude-solid-pill);box-shadow:var(--claude-depth-pill);font:inherit;font-size:12px}
+.csp-field{box-sizing:border-box;width:100%;padding:6px 10px}
+.csp-area{min-height:72px;resize:vertical;margin-bottom:8px}
+.csp-btn{padding:6px 14px;cursor:pointer}
+.csp-btn:hover{background:var(--claude-solid-pill-hover);box-shadow:var(--claude-depth-pill-hover)}
+.csp-wrap :is(.csp-tab,.csp-pill,.csp-switch,.csp-btn,.csp-field,summary):focus-visible{outline:none;box-shadow:var(--claude-depth-focus)}
+.csp-details,.csp-actions{padding:8px 0;border-top:1px solid var(--csp-line)}
+.csp-details summary{cursor:pointer;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.csp-pre{margin:8px 0 0;padding:10px;white-space:pre-wrap;word-break:break-word;line-height:17px}
+.csp-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.csp-model{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--csp-line);font-size:12px;color:var(--dsw-alias-label-primary)}
+.csp-model span{font-size:11px;color:var(--dsw-alias-label-tertiary)}
+@container (max-width:440px){.csp-row{grid-template-columns:1fr auto}.csp-row>.csp-pills,.csp-row>.csp-field{grid-column:1/-1;justify-self:stretch;justify-content:flex-start}.csp-row.csp-row-choice{grid-template-columns:minmax(0,1fr)}.csp-tab{padding:8px 4px}}
+@media(forced-colors:active){.csp-tabs,.csp-card,.csp-pills,.csp-switch,.csp-btn,.csp-field,.csp-pre{border-color:ButtonText}.csp-pill.is-on,.csp-tab.is-on{background:Highlight;color:HighlightText}}
+/* Text-entry surfaces. Smooth edges + 3-layer soft shadows for borders and focus. */
+:root {--claude-field-fill: var(--dsw-alias-bg-layer-1, #fffdf9);--claude-field-edge: rgba(68, 56, 42, .16);--claude-field-edge-hover: rgba(68, 56, 42, .26);--claude-field-focus: #94634d;--claude-field-focus-weight: 53%;--claude-field-halo-weight: 12%;--claude-field-error: #a63a35;--claude-field-contact: 0 1px 2px rgba(38, 28, 19, .085);--claude-field-lift: 0 3px 8px rgba(38, 28, 19, .06);--claude-field-ambient: 0 7px 20px rgba(38, 28, 19, .04);--claude-field-ease: var(--e-settle, cubic-bezier(.22, 1, .36, 1));}
+:is(html[data-theme="dark"], body[data-ds-dark-theme]) {--claude-field-fill: var(--dsw-alias-bg-layer-1, #25221f);--claude-field-edge: rgba(240, 228, 214, .13);--claude-field-edge-hover: rgba(240, 228, 214, .21);--claude-field-focus: #d3a28c;--claude-field-focus-weight: 50%;--claude-field-halo-weight: 14%;--claude-field-error: #f08e88;--claude-field-contact: 0 1px 2px rgba(12, 10, 8, .32);--claude-field-lift: 0 3px 9px rgba(12, 10, 8, .24);--claude-field-ambient: 0 8px 22px rgba(12, 10, 8, .18);}
+@media (prefers-contrast: more) and (forced-colors: none) {:root, :is(html[data-theme="dark"], body[data-ds-dark-theme]) {--claude-field-focus-weight: 82%;--claude-field-halo-weight: 20%;}}
+/* Grouped search, native text fields, inline rename and composer card share a smooth borderless shell. */
+:is(#root, body) :is(.csb-search, [data-composer-card], input:not([type]), input:is([type="text"], [type="search"], [type="password"], [type="email"], [type="url"], [type="tel"], [type="number"]), textarea):not(.csb-search > *, [data-claude-composer-menu] input, :where([data-shortcut-modal="settings"],[data-plugin-panel],[data-testid="task-manager-page"],[data-rightbar-col],[role="dialog"]) :is([class$="_searchField"],[class$="_search"],[class$="_wrap"]) > input) {
+  --field-accent: var(--claude-field-focus);--field-fill: var(--claude-solid-pill, var(--claude-field-fill));
+  border: 0 !important;border-width: 0 !important;border-style: none !important;border-color: transparent !important;
+  border-radius: var(--claude-field-radius, 12px) !important;corner-shape: var(--claude-corner-shape);background-color: var(--field-fill) !important;background-clip: padding-box;
+  box-shadow: var(--claude-depth-pill) !important;
+  transition: background-color calc(150ms * var(--motion, 1)) var(--claude-field-ease), box-shadow var(--cs-shadow-time,calc(180ms * var(--motion, 1))) var(--claude-field-ease);
+  &:is(.csb-search, .csb-rename-input, .csp-input) {--claude-field-radius: var(--claude-radius-sm, 12px);}
+  &.csb-search:has(> input[placeholder]:not(:placeholder-shown)) {--field-fill: color-mix(in srgb, var(--claude-solid-pill, var(--claude-field-fill)) 97%, var(--claude-field-focus));}
+  &:hover {--field-fill: var(--claude-solid-pill-hover, var(--claude-field-fill));box-shadow: var(--claude-depth-pill-hover) !important;}
+  &:is(:focus, :focus-within, :focus-visible) {outline: none !important;box-shadow: var(--claude-depth-focus) !important;}
+  &:is([aria-invalid="true"], :user-invalid) {box-shadow: var(--claude-depth-focus-error) !important;}
+  &:is([readonly], [aria-readonly="true"]) {--field-fill: color-mix(in srgb, var(--claude-field-fill) 86%, var(--claude-field-edge));}
+  &:is(:disabled, [aria-disabled="true"]) {--field-fill: color-mix(in srgb, var(--claude-field-fill) 75%, var(--claude-field-edge));color: var(--dsw-alias-label-secondary, #6b6258);box-shadow: none !important;}
+  &[data-composer-card] {
+    --claude-field-radius: var(--claude-radius-xl, 24px);
+    --field-fill: var(--claude-solid-surface, var(--dsw-specific-input-major, var(--claude-field-fill)));
+    box-shadow: var(--cs-card-shadow,var(--claude-depth-surface)) !important;
+    &:hover {box-shadow: var(--cs-card-hover,var(--claude-shadow-control-hover)) !important;}
+    &:is(:focus, :focus-within, :focus-visible) {outline: none !important;box-shadow: var(--cs-card-focus,var(--claude-depth-focus-card)) !important;}
+    &:is([aria-invalid="true"], :user-invalid) {
+      box-shadow: var(--cs-card-shadow,var(--claude-depth-focus-error)) !important;
+      &:is(:hover,:focus-within) {box-shadow:var(--cs-card-error,var(--claude-depth-focus-error))!important;}
+    }
+  }
+}
+:is(#root, body) .csb-search > :is(input, textarea) {background: transparent !important;border: 0 !important;border-color: transparent !important;box-shadow: none !important;outline: none !important;}
+:is(#root, body) :is(input:not([type]), input:is([type="text"], [type="search"], [type="password"], [type="email"], [type="url"], [type="tel"], [type="number"]), textarea, [data-composer-input])::selection {color: var(--dsw-alias-label-primary, inherit);background-color: color-mix(in srgb, var(--claude-field-focus) 24%, var(--claude-field-fill));}
+nav.csb :is(.csb-search-clear, .csb-row-btn, .csb-options-trigger):focus-visible,
+body [data-context-menu][data-claude-sidebar-menu] :is(button, [role="menuitem"]):focus-visible {outline: none;box-shadow: var(--claude-depth-focus);}
+:is(#root, body) :is(.csb-search, [data-composer-card], input:not([type]), input:is([type="text"], [type="search"], [type="password"], [type="email"], [type="url"], [type="tel"], [type="number"]), textarea):not(.csb-search > *) {
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {transition:none}
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    border:1px solid var(--claude-field-edge)!important;
+    &:focus-visible {outline:2px solid var(--dsw-focus-ring-color,var(--claude-field-focus))!important;outline-offset:2px}
+  }
+  @media (forced-colors: active) {
+    border:1px solid CanvasText!important;box-shadow:none!important;
+    &:focus-within {outline:2px solid Highlight!important;outline-offset:1px}
+  }
+}
+@media (forced-colors: active) {:is(#root, body) :is(input:not([type]), input:is([type="text"], [type="search"], [type="password"], [type="email"], [type="url"], [type="tel"], [type="number"]), textarea, [data-composer-input])::selection {color: HighlightText;background: Highlight;}nav.csb :is(.csb-search-clear, .csb-row-btn, .csb-options-trigger):focus-visible,
+  body [data-context-menu][data-claude-sidebar-menu] :is(button, [role="menuitem"]):focus-visible {outline: 2px solid Highlight;outline-offset: -2px;box-shadow: none;}}
+/* The same popup animation now owns the material and the contents. */
+.csb-session-info[data-claude-sidebar-info] {animation: none;}
+[data-context-menu][data-claude-sidebar-menu] > * {animation: none !important;transition: none !important;opacity: 1 !important;scale: none !important;translate: none !important;will-change: auto;}
+[data-context-menu][data-claude-sidebar-menu="returning"] {visibility: hidden !important;}
+[data-claude-ghost].csb-session-info {animation: none;pointer-events: none;user-select: none;}
+@media (hover: hover) and (pointer: fine) {
+  /* Metadata and actions share a slot so hovering never changes the title width. */nav.csb[data-csb-v2] .csb-row .csb-v2-tail {display: grid;grid-template-columns: minmax(0, max-content) auto;max-width: calc(100% - 40px);}nav.csb[data-csb-v2] .csb-v2-tail .csb-row-trailing {grid-row: 1;grid-column: 1;}nav.csb[data-csb-v2] .csb-v2-tail :is(.csb-v2-status, .csb-row-actions) {grid-row: 1;grid-column: 2;justify-self: end;}}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {nav.csb[data-csb-v2] .csb-v2-tail .csb-row-actions {--csb-actions-out: calc(145ms * var(--motion, 1));--csb-actions-in: calc(190ms * var(--motion, 1));transform: translateX(3px);transition: opacity var(--csb-actions-out) ease-in,
+      transform var(--csb-actions-out) ease-in,
+      visibility 0s linear var(--csb-actions-out);}nav.csb[data-csb-v2] .csb-v2-tail .csb-v2-status {transition: opacity calc(115ms * var(--motion, 1)) ease-out calc(40ms * var(--motion, 1));}nav.csb[data-csb-v2] .csb-row:is(:hover,:focus-within,[data-csb-menu-open][data-csb-menu-open],[data-claude-sidebar-menu-anchor][data-claude-sidebar-menu-anchor]) .csb-v2-tail .csb-row-actions {transform: none;transition: opacity var(--csb-actions-in) var(--claude-field-ease),
+      transform var(--csb-actions-in) var(--claude-field-ease),
+      visibility 0s;}nav.csb[data-csb-v2] .csb-row:is(:hover,:focus-within,[data-csb-menu-open][data-csb-menu-open],[data-claude-sidebar-menu-anchor][data-claude-sidebar-menu-anchor]) .csb-v2-tail .csb-v2-status {transition-delay: 0s;}}
+/* Shared spacing tiers. Components keep their own sizing and scroll anchors.
+   The composer seat is the last box above the window edge, so its air is its
+   own tier rather than a page's section ceiling. */
+:root {--claude-gap-tight: 4px;--claude-gap-controls: 8px;--claude-gap-related: 12px;--claude-gap-block: 16px;--claude-gap-section: clamp(18px, 2vw, 24px);--claude-gap-turn: clamp(22px, 2vw, 26px);--claude-page-gutter: clamp(16px, 3vw, 36px);--claude-page-bottom: clamp(24px, 4vw, 40px);--claude-form-gutter: clamp(16px, 2.5vw, 28px);--claude-composer-seat-air: 10px;}
+/* Conversation shell: shared width axis and balanced header/composer geometry. */
+#root :is([data-slot="main.conversation"], [data-dockkit-pane]) {--claude-content-inset: clamp(14px, 1.5vw, 18px);--claude-conversation-edge: clamp(14px, 1.75vw, 20px);--claude-extra-model-lane: 36px;}
+#root [data-conversation-content]:not([class$="_embeddedBody"]) {
+  --dsh-chat-content-width-resolved: var(--dsh-chat-user-width, clamp(700px, calc(var(--dsh-conversation-column-width, 100%) * 0.68), 940px));
+  --dsh-chat-content-width: var(--dsh-chat-content-width-resolved);
+  --dsh-composer-card-max-width: calc(var(--dsh-chat-content-width) + 28px);
+}
+#root [data-conversation-content] {--dsh-composer-side-clearance: var(--claude-conversation-edge, 16px);--dsh-composer-dock-inset: var(--claude-gap-controls);}
+#root [data-conversation-content][class$="_embeddedBody"] {--dsh-composer-side-clearance: var(--claude-gap-controls);}
+#root :is([data-slot="main.conversation"], [data-dockkit-pane])
+  header[class$="_header"]:has([data-conversation-header-corner]) {padding-inline: 24px 28px;}
+#root :is([data-slot="main.conversation"], [data-dockkit-pane]) header[class$="_header"]
+  :is([class$="_titleCluster"], [class$="_headerLeading"], [class$="_headerActions"], [class$="_headerUtilities"]) {column-gap: var(--claude-gap-controls);}
+/* Home: separate the greeting, workspace controls and shortcuts. */
+#root [class*="_composerHero"] {gap: 14px;padding-block-end: clamp(12px, 3vh, 26px);}
+#root [class*="_composerHero"] [class*="_stack"]:has([data-slot="conversation.hero.brand.mark"]) {gap: var(--claude-gap-related);}
+.csb-usage:not(.is-compact, .is-mini) {--usage-pad: 14px 16px 13px;}
+#root [class*="_composerHero"] > [class$="_heroWorkspaceRow"] {column-gap: 10px;row-gap: 6px;align-items: center;padding-inline: var(--dsh-composer-side-clearance, 16px);margin-block-start: 0;}
+#root [class*="_composerHero"] [class$="_heroOptions"] {gap: var(--claude-gap-tight);flex: 0 1 auto;}
+/* The model control uses the workspace row only when the hero is wide enough. */
+#root [class*="_composerHero"] [data-composer-card]:has([data-slot="conversation.input.model"] button[aria-haspopup="menu"]) {margin-block-end: var(--claude-extra-model-lane, 36px);}
+#root [class*="_composerHero"] [data-composer-card] [class*="_standardControls"]:not([hidden])
+  [data-slot="conversation.input.model"] > [class*="_root"]:has(> button[aria-haspopup="menu"]) {transform: translate(calc(var(--claude-send-size) + var(--claude-gap-block)), calc(var(--claude-extra-model-lane, 36px) + var(--claude-gap-block)));}
+#root [class*="_composerHero"]:has([data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"])
+  > [class$="_heroWorkspaceRow"] {margin-block-start: calc(-1 * var(--claude-extra-model-lane, 36px));}
+@container claude-hero (max-width: 620px) {#root [class*="_composerHero"] [data-composer-card]:has([data-slot="conversation.input.model"] button[aria-haspopup="menu"]) {margin-block-end: 0;}#root [class*="_composerHero"] [data-composer-card] [class*="_standardControls"]:not([hidden])
+    [data-slot="conversation.input.model"] > [class*="_root"]:has(> button[aria-haspopup="menu"]) {transform: none;}#root [class*="_composerHero"]:has([data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"])
+    > [class$="_heroWorkspaceRow"] {max-width: 100%;margin-block-start: 0;}}
+/* Message rhythm uses the host's flow-gap variable, including virtualized rows.
+   The scrollport keeps only its start inset: the host's input mask is painted on
+   the sticky composer seat inside this box, and a sticky seat cannot enter the
+   scroller's end padding, so an end inset here opens a band below the composer
+   where the transcript shows through. The air under the composer lives on the
+   seat instead (layout.css). */
+#root [data-conversation-content] [data-conversation-scroll] {padding-block-start: var(--claude-gap-block);}
+#root [data-conversation-content] [data-conversation-scroll] [class*="_column"] {box-sizing: border-box;max-width: min(calc(100% - 2 * var(--dsh-composer-side-clearance, 16px)), var(--dsh-chat-content-width));}
+#root :is([data-chat-flow]:not([data-step-process-content]), [data-slot="conversation.chat.flow"]):where(:not([data-step-process-content] *)) {--dsh-chat-flow-gap: var(--claude-gap-controls);}
+#root :is([data-chat-flow]:not([data-step-process-content]), [data-slot="conversation.chat.flow"]):where(:not([data-step-process-content] *))
+  > [data-chat-group-part="response"] {--dsh-chat-flow-gap: var(--claude-gap-block);}
+#root :is([data-chat-flow]:not([data-step-process-content]), [data-slot="conversation.chat.flow"]):where(:not([data-step-process-content] *))
+  > :is([data-chat-flow-kind="turn-tail"], [data-chat-group-part="response"]):not([hidden])
+  ~ [data-chat-flow-kind="user"]:not([hidden], [data-pending-steering], [data-submission-echo], [data-cs-steering]) {--dsh-chat-flow-gap: var(--claude-gap-turn);}
+#root [data-step-process-content] {--dsh-chat-flow-gap: var(--claude-gap-tight);}
+html {--claude-prose-gap: .82em;}
+html[data-claude-reading-density] {--cs-read-gap: var(--claude-prose-gap);}
+html[data-claude-reading-density="compact"] {--claude-prose-gap: .6em;}
+html[data-claude-reading-density="spacious"] {--claude-prose-gap: 1.04em;}
+html #root [data-chat-group-part="response"] [class*="_markdown"]
+  > :is(p, ul, ol, blockquote, hr, pre, figure, [data-code-wrap], [class*="_tableWrap"]) {margin-block: 0 var(--claude-prose-gap);}
+html #root [data-chat-group-part="response"] [class*="_markdown"] > :is(h1, h2, h3, h4, h5, h6) {margin-block: 1.12em .44em;}
+html:root #root [data-chat-group-part="response"] [class*="_markdown"] > :first-child {margin-block-start: 0;}
+html:root #root [data-chat-group-part="response"] [class*="_markdown"] > :last-child {margin-block-end: 0;}
+/* Keep editor text, its placeholder and neighboring rows on the same inset. */
+#root [data-conversation-content] [class$="_composerStack"] {--dsh-composer-stack-gap: var(--claude-gap-controls);}
+#root [data-conversation-content] [data-composer-card] {padding-block: 10px 8px;row-gap: 8px;--claude-send-size: 34px;}
+#root [data-conversation-content] [data-composer-card] [data-composer-input] {padding-inline: 16px;min-height: 38px;}
+#root [data-conversation-content] [data-composer-card] [data-composer-placeholder] {inset-inline-start: 16px;}
+#root [data-conversation-content] [data-composer-card] > [class$="_row"] {column-gap: 8px;padding-inline: 12px;padding-block-end: 2px;min-height: 34px;align-items: center;}
+#root [data-conversation-content] [data-composer-card]
+  :is([class$="_tools"], [class$="_modes"], [class$="_trailing"], [class$="_standardControls"]) {column-gap: var(--claude-gap-controls);}
+
+/* Reading prompt, not loading spinner: the hero placeholder holds a still caption
+   for most of the cycle and lets one narrow light band pass once (the shine is
+   mixed from theme label colours, never a fixed palette). Only the glyphs are
+   repainted through background-clip: text; the text, ellipsis box and layout
+   stay the host's. Gated like every other stream text effect. */
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  @supports ((-webkit-background-clip:text) or (background-clip:text)) {
+    :root[data-cs-motion="on"]:not([data-cs-disabled~="stream"],[data-cs-paused],[data-claude-cse-motion-policy="quiet"],[data-claude-cse-motion-policy="off"]) [class*="_composerHero"] [data-composer-placeholder] {
+      color: transparent;
+      background-image: linear-gradient(90deg,var(--dsw-alias-label-caption) 0 44%,var(--dsw-alias-label-secondary) 50%,var(--dsw-alias-label-caption) 56% 100%);
+      background-size: 260% 100%;
+      background-repeat: no-repeat;
+      background-position: 100% 0;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: claude-placeholder-shine 7s ease-in-out infinite;
+    }
+  }
+  @keyframes claude-placeholder-shine {0%,66%{background-position:100% 0}100%{background-position:0 0}}
+}

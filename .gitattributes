@@ -1,0 +1,4 @@
+* text=auto eol=lf
+fonts/**/OFL.txt -text
+test/data/*.txt -text
+docs/screenshots/*.png binary

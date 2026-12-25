@@ -1,0 +1,47 @@
+/* Last always-on sheet. Module switches affect only suite-owned motion.
+   Never write --motion here: the CSS scale is itself a Studio input. */
+:root:is([data-cs-paused],[data-cs-motion=off],[data-claude-cse-motion-policy=quiet],[data-claude-cse-motion-policy=off]) {
+  --claude-state-transition: none;
+  --cs-short: 0ms;
+  --cs-fold: 0ms;
+  & :is(.csu-chip,.csu-chip svg,.csu-prompt,.csu-prompt-go,.csu-prompts-close,.cs-stream-follow) {transition:none!important}
+  & .csu-chip:active {transform:none}
+  & :is(.csu-prompts,.cs-stream-follow,.cs-stream-follow-dot) {animation:none!important}
+}
+:root[data-cs-disabled~=feedback] { --claude-state-transition:none }
+:root:is([data-cs-paused],[data-claude-cse-motion-policy=quiet],[data-claude-cse-motion-policy=off],[data-cs-motion=off],[data-cs-disabled~=home]) {
+  & :is([data-claude-home-enter],[data-claude-cascade],#root[data-claude-view])
+    :is([class*="_titleGroup"],[class*="_headline"],[class*="_heroWorkspaceRow"],.csu-chip,[data-slot="conversation.hero.brand.mark"]),
+  & .csb-usage[data-claude-cascade] .csb-usage-heat,
+  & .csb-usage[data-claude-cascade] { animation:none!important }
+  & [data-claude-cascade~="waiting"] :is([class*="_heroWorkspaceRow"],.csu-chip,[class*="_titleGroup"],[class*="_headline"]) { opacity:1!important;clip-path:none!important }
+  & .csb-usage[data-claude-cascade~="waiting"]:not(.is-hidden) { translate:none!important;opacity:1!important;clip-path:none!important }
+}
+:root:is([data-cs-paused],[data-claude-cse-motion-policy=quiet],[data-claude-cse-motion-policy=off],[data-cs-motion=off],[data-cs-disabled~=composer]) [data-claude-cascade]:not([data-claude-cascade~="morph"]) [data-composer-card] {
+  animation:none!important; opacity:1!important
+}
+:root:is([data-cs-paused],[data-cs-disabled~=history]) #root [data-claude-enter],
+:root:is([data-cs-paused],[data-cs-disabled~=sidebar]) nav.csb :is(.csb-listitem,.csb-skeleton-line,.csb-v3-session-state,.csb-notice),
+:root:is([data-cs-paused],[data-cs-disabled~=heat],[data-cs-disabled~=home]) .csb-usage[data-claude-cascade] .csb-usage-cell[data-day]::before,
+:root:is([data-cs-paused],[data-cs-disabled~=stream]) :is(.cs-stream-follow,.cs-stream-follow-dot),
+:root:is([data-cs-paused],[data-cs-disabled~=stream]) #root [data-claude-stream-reveal],
+:root:is([data-cs-paused],[data-cs-disabled~=stream]) #root [data-claude-tail]::after,
+:root:is([data-cs-paused],[data-cs-disabled~=feedback]) [data-claude-perm] {
+  animation:none!important
+}
+:root:is([data-cs-paused],[data-cs-motion=off],[data-claude-cse-motion-policy=limited],[data-cs-disabled~=stream]) [data-streaming]>:last-child {
+  mask:none!important; -webkit-mask:none!important
+}
+:root:is([data-cs-paused],[data-cs-disabled~=slider]) .claude-effort-knob {
+  scale:1!important; transition:none!important
+}
+:root:is([data-cs-paused],[data-cs-disabled~=surface]) :is(.csb-menu,.csb-session-info,[data-claude-sidebar-menu]),
+:root:is([data-cs-paused],[data-cs-disabled~=theme]) .csb-theme-morph *,
+:root:is([data-cs-paused],[data-cs-disabled~=digits]) .csb-usage :is(.csb-usage-num,.csb-usage-digit,.csb-usage-stat b),
+:root:is([data-cs-paused],[data-cs-disabled~=thinking]) .cs-thinking {
+  animation:none!important; transition:none!important
+}
+
+:root:is([data-cs-paused],[data-cs-disabled~=slider]) .claude-effort-card :is(.claude-effort-fill,.claude-effort-knob,.claude-effort-matrix,.claude-effort-tick,.claude-effort-value),
+:root:is([data-cs-paused],[data-cs-disabled~=heat]) .csb-usage-heat .csb-usage-cell::before,
+:root:is([data-cs-paused],[data-cs-disabled~=sidebar]) nav.csb :is(.csb-row,.csb-row-btn,.csb-active-slide){transition:none!important;animation:none!important}

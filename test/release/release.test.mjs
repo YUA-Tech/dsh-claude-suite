@@ -1,0 +1,181 @@
+import { existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { dirname } from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createHash } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = new URL("../..", import.meta.url);
+const rootDir = fileURLToPath(root);
+const read = (file) => fs.readFileSync(new URL(file, root), "utf8");
+const pkg = JSON.parse(read("package.json"));
+
+test("package.json is the single source of the version", () => {
+  assert.match(pkg.version, /^\d+\.\d+\.\d+(?:-rc\.\d+)?$/);
+  assert.equal(read("CHANGELOG.md").match(/^## (\S+)/m)?.[1], pkg.version);
+  assert.ok(read("README.en.md").includes(pkg.engines.dsh));
+  assert.equal(pkg.license, "MIT");
+  assert.equal(pkg.engines.node, ">=20");
+  assert.ok(pkg.engines.dsh, "a DSH range is declared");
+  const versions = pkg.engines.dsh.split(" || ");
+  assert.equal(new Set(versions).size,versions.length);
+  for (const v of versions) assert.match(v,/^\d+\.\d+\.\d+(?:-rc\.\d+)?$/);
+  assert.deepEqual(JSON.parse(read("package-lock.json")).packages[""].engines,pkg.engines);
+  // The lockfile root is the manifest npm ci compares against; a drifted range
+  // here silently disagrees with the exact versions package.json requires.
+  const lockRoot = JSON.parse(read("package-lock.json")).packages[""];
+  assert.deepEqual(lockRoot.dependencies, pkg.dependencies);
+  assert.deepEqual(lockRoot.devDependencies, pkg.devDependencies);
+  assert.equal(JSON.parse(read("BUILD.json")).dsh,pkg.engines.dsh);
+  assert.ok(read("README.md").includes(pkg.engines.dsh));
+  assert.ok(read(".github/workflows/test.yml").includes("fromJSON(needs.gate.outputs.versions)"));
+});
+
+test("lockfile, client and build ID follow the package version", () => {
+  const readme = read("README.md");
+  assert.equal(
+    JSON.parse(read("package-lock.json")).packages[""].version,
+    pkg.version,
+  );
+  assert.ok(read("lib/client.js").includes(JSON.stringify(pkg.version)));
+  assert.match(readme, /BUILD\.json/, "identity is read from the build record");
+  const build = JSON.parse(read("BUILD.json"));
+  assert.ok(
+    build.buildId.startsWith(pkg.version + "+"),
+    "build id is version + source hash",
+  );
+  // A Node version in the manifest would make the tarball depend on the machine
+  // that packed it. RELEASE.txt, outside the package, carries that number.
+  assert.equal(
+    Object.hasOwn(build, "node"),
+    false,
+    "BUILD.json must stay independent of the packaging Node version",
+  );
+});
+
+test("every document the README links exists", () => {
+  const readme = read("README.md");
+  const links = [...readme.matchAll(/\]\(([^)#]+\.md)\)/g)].map((m) => m[1]);
+  assert.ok(links.length > 0, "README links documents");
+  for (const link of links) {
+    if (/^https?:/.test(link)) continue;
+    const target = path.join(rootDir, link);
+    assert.ok(fs.existsSync(target), `${link} exists`);
+  }
+});
+
+test("every file in the package whitelist exists", () => {
+  for (const entry of pkg.files) {
+    const clean = entry.replace(/\/$/, "");
+    assert.ok(fs.existsSync(new URL(clean, root)), `${entry} exists`);
+  }
+  assert.ok(pkg.files.includes("lib/client.js"));
+  assert.ok(pkg.files.includes("LICENSE"));
+  assert.ok(pkg.files.includes("BUILD.json"));
+});
+
+test("BUILD.json, when present, matches the package", () => {
+  if (!fs.existsSync(new URL("BUILD.json", root))) return;
+  const build = JSON.parse(read("BUILD.json"));
+  assert.equal(build.version, pkg.version);
+  assert.equal(build.name, pkg.name);
+  assert.equal(build.sourceSha256.length, 64);
+  const client = fs.readFileSync(new URL("lib/client.js", root));
+  assert.equal(build.clientBytes, client.length);
+  assert.equal(
+    build.clientSha256,
+    createHash("sha256").update(client).digest("hex"),
+    "BUILD.json records a different client hash than the built file",
+  );
+  assert.ok(
+    build.buildId.startsWith(pkg.version),
+    "build id carries the version",
+  );
+});
+test("the source identity excludes build output and covers real source", async () => {
+  const { sourceFileList, isBuildOutput, hashSource, hashSourceFiles } =
+    await import("../../tools/build/hashSource.mjs");
+  const files = sourceFileList(rootDir).map((f) =>
+    path.relative(rootDir, f).split(path.sep).join("/"),
+  );
+  assert.equal(
+    files.some((f) => f.includes("/generated/")),
+    false,
+    "test/generated is build output, not source",
+  );
+  assert.equal(isBuildOutput("test/generated/client.js"), true);
+  assert.equal(isBuildOutput("src/main.js"), false);
+  assert.equal(isBuildOutput("docs/BUILD.md"), false);
+  assert.ok(
+    files.includes("src/engine/streamFade.js"),
+    "engine source is in the identity",
+  );
+  assert.ok(
+    files.includes("package.json"),
+    "the manifest is a build input, so it belongs to the identity",
+  );
+  assert.ok(files.includes("package-lock.json"), "and so does the lockfile");
+  // The server side is hand-written source even though it lives next to the bundle.
+  assert.ok(
+    files.includes("lib/server/fonts.js"),
+    "hand-written server code is in the identity",
+  );
+  assert.ok(
+    files.includes("lib/session-delete.js"),
+    "and so is the session-delete entry",
+  );
+  assert.equal(
+    files.includes("lib/client.js"),
+    false,
+    "the bundle is output, not source",
+  );
+
+  // The identity must be a function of source alone: writing a build output must
+  // not move it, while editing a real source file must.
+  const before = hashSource(rootDir).sha256;
+  assert.equal(JSON.parse(read("BUILD.json")).sourceSha256, before);
+  for (const file of [
+    "README.md",
+    "README.en.md",
+    "docs/screenshots/zh.png",
+    "docs/screenshots/en.png",
+    "NOTICE.md",
+    "icon.svg",
+    "LICENSE",
+    "fonts/NOTICE.md",
+  ])
+    assert.ok(files.includes(file));
+  const scratch = [];
+  for (const probe of ["test/generated/__probe.js", "dist/__probe.js"]) {
+    const full = path.join(rootDir, probe);
+    if (!existsSync(full)) {
+      mkdirSync(dirname(full), { recursive: true });
+      writeFileSync(full, "probe");
+      scratch.push(full);
+    }
+  }
+  try {
+    assert.equal(
+      hashSource(rootDir).sha256,
+      before,
+      "build output does not move the identity",
+    );
+  } finally {
+    for (const file of scratch) rmSync(file, { force: true });
+  }
+  assert.equal(
+    hashSource(rootDir).sha256,
+    before,
+    "cleaning the probe restores the identity",
+  );
+
+  const real = files.find((f) => f === "src/engine/tween.js");
+  assert.ok(real, "the tween module is part of the identity");
+  assert.notEqual(
+    hashSourceFiles([path.join(rootDir, real)], rootDir),
+    hashSourceFiles([path.join(rootDir, "src/engine/iconMorph.js")], rootDir),
+    "different files hash differently",
+  );
+});
