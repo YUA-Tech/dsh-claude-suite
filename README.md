@@ -11,7 +11,7 @@
 
 <p align="center">
   简体中文 · <a href="README.en.md">English</a> ·
-  <a href="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain">下载构建</a> ·
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/releases/latest">下载构建</a> ·
   <a href="CHANGELOG.md">更新记录</a> ·
   <a href="https://github.com/YUA-Tech/dsh-claude-suite/issues">反馈问题</a>
 </p>
@@ -29,15 +29,16 @@
 
 </details>
 
-1. 登录 GitHub，打开 [main 分支的构建记录](https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain)。进入最近一次带绿色对勾的成功运行，在 **Artifacts** 下载 **tested-package**，解压得到安装包和 `RELEASE.txt`。若构建已过期，可按下方说明从源码打包。
-2. 将 `.tgz` 放入 DSH 的插件依赖目录，在该目录运行以下命令。将 VERSION 替换为实际版本号。
+1. 在 DSH 的插件依赖目录运行以下命令，直接从 GitHub 安装。
 
    ```sh
-   npm install ./dsh-claude-suite-VERSION.tgz
+   npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz
    ```
 
-3. 用 DSH 的插件加载机制应用包内 `cordis.patch.yml`，重新加载宿主。补丁会停用内置侧栏，请勿同时启用其他侧栏替换插件。
-4. 从新侧栏打开会话，在 **更多 → 设置 → Claude 个性化** 选择字体、外观和动效。
+   也可[直接下载安装包](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz)，放入同一目录后运行 `npm install ./dsh-claude-suite-1.0.2.tgz`。[发布页](https://github.com/YUA-Tech/dsh-claude-suite/releases/latest) 提供 SHA-256 校验信息。
+
+2. 用 DSH 的插件加载机制应用包内 `cordis.patch.yml`，再重新加载 DSH。补丁会停用内置侧栏，请勿同时启用其他侧栏替换插件。
+3. 从新侧栏打开会话，在 **更多 → 设置 → Claude 个性化** 选择字体、外观和动效。
 
 **卸载**时先撤销补丁并恢复内置侧栏，再移除插件依赖。卸载无法恢复已删除的会话。
 

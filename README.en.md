@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="README.md">简体中文</a> · English ·
-  <a href="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain">Downloads</a> ·
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/releases/latest">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/YUA-Tech/dsh-claude-suite/issues">Issues</a>
 </p>
@@ -29,15 +29,16 @@
 
 </details>
 
-1. Sign in to GitHub and open the [builds on main](https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain). Select the latest successful run and download **tested-package** under **Artifacts**. Extract the archive to get the installer and `RELEASE.txt`. If the artifact has expired, use the source build instructions below.
-2. Place the `.tgz` file in the DSH plugin dependency directory. Run the following there, replacing VERSION with the downloaded version number.
+1. In the DSH plugin dependency directory, install directly from GitHub.
 
    ```sh
-   npm install ./dsh-claude-suite-VERSION.tgz
+   npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz
    ```
 
-3. Apply the bundled `cordis.patch.yml` through DSH and reload. The patch disables the built-in sidebar. Enable only one sidebar replacement at a time.
-4. Open a session from the sidebar. Choose fonts, themes and effects under **More → Settings → Claude personalization**.
+   Alternatively, [download the installer](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz) and install the local file with `npm install ./dsh-claude-suite-1.0.2.tgz`. The [release page](https://github.com/YUA-Tech/dsh-claude-suite/releases/latest) includes the SHA-256 checksum.
+
+2. Apply the bundled `cordis.patch.yml` through DSH and reload. The patch disables the built-in sidebar. Enable only one sidebar replacement at a time.
+3. Open a session from the sidebar. Choose fonts, themes and effects under **More → Settings → Claude personalization**.
 
 **To uninstall**, revert the patch, restore the built-in sidebar and remove the package. Uninstalling cannot recover deleted sessions.
 
