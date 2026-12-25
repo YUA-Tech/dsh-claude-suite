@@ -29,8 +29,6 @@
 
 </details>
 
-兼容范围仅限以上候选版。稳定版 0.2.2、0.2.3 和 0.3.0 尚未完成实机验证。
-
 1. 登录 GitHub，打开 [main 分支的构建记录](https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain)。进入最近一次带绿色对勾的成功运行，在 **Artifacts** 下载 **tested-package**，解压得到安装包和 `RELEASE.txt`。若构建已过期，可按下方说明从源码打包。
 2. 将 `.tgz` 放入 DSH 的插件依赖目录，在该目录运行以下命令。将 VERSION 替换为实际版本号。
 

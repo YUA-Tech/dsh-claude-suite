@@ -29,8 +29,6 @@
 
 </details>
 
-Only the listed release candidates are supported. Stable versions 0.2.2, 0.2.3 and 0.3.0 have not been verified on desktop.
-
 1. Sign in to GitHub and open the [builds on main](https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain). Select the latest successful run and download **tested-package** under **Artifacts**. Extract the archive to get the installer and `RELEASE.txt`. If the artifact has expired, use the source build instructions below.
 2. Place the `.tgz` file in the DSH plugin dependency directory. Run the following there, replacing VERSION with the downloaded version number.
 
