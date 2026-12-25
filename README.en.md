@@ -39,6 +39,10 @@ npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/insta
 
 For a local install, [download the .tgz](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz) to the same directory and run `npm install ./dsh-claude-suite-1.0.2.tgz`. Find the SHA-256 checksum in `RELEASE.txt` on the [release page](https://github.com/YUA-Tech/dsh-claude-suite/releases/tag/install-1.0.2).
 
+To install with an AI assistant that can access local files and run commands, drag in the downloaded `.tgz` and paste the prompt below.
+
+> Install the attached package in the active DSH profile’s plugin dependency directory. Apply the bundled `cordis.patch.yml`, reload DSH and verify that the sidebar opens.
+
 ### Enable the plugin
 
 1. Apply `node_modules/dsh-claude-suite/cordis.patch.yml` through DSH’s patch configuration. Keep a single sidebar replacement enabled.
