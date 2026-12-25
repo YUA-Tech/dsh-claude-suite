@@ -1,7 +1,7 @@
 <p align="center"><img src="https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/icon.svg" width="54" alt=""></p>
 <h1 align="center">DSH Claude Suite</h1>
 
-<p align="center">A Claude-inspired theme, a session sidebar, a usage heatmap and adjustable motion for DeepSeek Harness.</p>
+<p align="center">Claude-inspired themes for DeepSeek Harness, with a searchable session sidebar, a local usage heatmap and motion controls.</p>
 
 <p align="center">
   <a href="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
@@ -29,18 +29,22 @@
 
 </details>
 
-1. In the DSH plugin dependency directory, install directly from GitHub.
+### Install the package
 
-   ```sh
-   npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz
-   ```
+Open a terminal in the DSH profile’s plugin dependency directory and run the command below.
 
-   Alternatively, [download the installer](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz) and install the local file with `npm install ./dsh-claude-suite-1.0.2.tgz`. The [release page](https://github.com/YUA-Tech/dsh-claude-suite/releases/latest) includes the SHA-256 checksum.
+```sh
+npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz
+```
 
-2. Apply the bundled `cordis.patch.yml` through DSH and reload. The patch disables the built-in sidebar. Enable only one sidebar replacement at a time.
-3. Open a session from the sidebar. Choose fonts, themes and effects under **More → Settings → Claude personalization**.
+For a local install, [download the .tgz](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz) to the same directory and run `npm install ./dsh-claude-suite-1.0.2.tgz`. Find the SHA-256 checksum in `RELEASE.txt` on the [release page](https://github.com/YUA-Tech/dsh-claude-suite/releases/tag/install-1.0.2).
 
-**To uninstall**, revert the patch, restore the built-in sidebar and remove the package. Uninstalling cannot recover deleted sessions.
+### Enable the plugin
+
+1. Apply `node_modules/dsh-claude-suite/cordis.patch.yml` through DSH’s patch configuration. Keep a single sidebar replacement enabled.
+2. Reload DSH. Open a session from the sidebar, then go to **More → Settings → Claude personalization** for fonts, appearance and motion.
+
+To uninstall, remove the patch and reload DSH to restore the built-in sidebar. Then run `npm uninstall dsh-claude-suite` in the same directory.
 
 ## Everyday use
 

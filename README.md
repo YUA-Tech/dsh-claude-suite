@@ -1,7 +1,7 @@
 <p align="center"><img src="https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/icon.svg" width="54" alt=""></p>
 <h1 align="center">DSH Claude Suite</h1>
 
-<p align="center">为 DeepSeek Harness 提供 Claude 风味主题、会话侧栏、用量热力图和可调动效。</p>
+<p align="center">DeepSeek Harness 的 Claude 风味主题。搜索和整理会话，查看每日用量，按阅读习惯调节动效。</p>
 
 <p align="center">
   <a href="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
@@ -11,7 +11,7 @@
 
 <p align="center">
   简体中文 · <a href="README.en.md">English</a> ·
-  <a href="https://github.com/YUA-Tech/dsh-claude-suite/releases/latest">下载构建</a> ·
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/releases/latest">下载</a> ·
   <a href="CHANGELOG.md">更新记录</a> ·
   <a href="https://github.com/YUA-Tech/dsh-claude-suite/issues">反馈问题</a>
 </p>
@@ -29,18 +29,22 @@
 
 </details>
 
-1. 在 DSH 的插件依赖目录运行以下命令，直接从 GitHub 安装。
+### 安装插件包
 
-   ```sh
-   npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz
-   ```
+在当前 DSH 配置的插件依赖目录打开终端，运行以下命令。
 
-   也可[直接下载安装包](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz)，放入同一目录后运行 `npm install ./dsh-claude-suite-1.0.2.tgz`。[发布页](https://github.com/YUA-Tech/dsh-claude-suite/releases/latest) 提供 SHA-256 校验信息。
+```sh
+npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz
+```
 
-2. 用 DSH 的插件加载机制应用包内 `cordis.patch.yml`，再重新加载 DSH。补丁会停用内置侧栏，请勿同时启用其他侧栏替换插件。
-3. 从新侧栏打开会话，在 **更多 → 设置 → Claude 个性化** 选择字体、外观和动效。
+也可以[下载 .tgz 安装包](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz)到同一目录，再运行 `npm install ./dsh-claude-suite-1.0.2.tgz`。[发布页](https://github.com/YUA-Tech/dsh-claude-suite/releases/tag/install-1.0.2)的 `RELEASE.txt` 中有 SHA-256 校验值。
 
-**卸载**时先撤销补丁并恢复内置侧栏，再移除插件依赖。卸载无法恢复已删除的会话。
+### 启用插件
+
+1. 在 DSH 的补丁配置中应用 `node_modules/dsh-claude-suite/cordis.patch.yml`。如果已启用其他侧栏插件，先停用再应用补丁。
+2. 重新加载 DSH，从侧栏打开会话。字体、外观和动效可在 **更多 → 设置 → Claude 个性化** 调整。
+
+卸载时，先移除补丁并重新加载 DSH，恢复内置侧栏。然后在同一目录运行 `npm uninstall dsh-claude-suite`。
 
 ## 日常使用
 
