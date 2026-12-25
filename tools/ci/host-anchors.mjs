@@ -3,7 +3,12 @@ import {readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
 import {hostAnchors} from "../../src/engine/hostAnchors.js";
 const versions = JSON.parse(readFileSync("package.json")).engines.dsh.split(" || ");
-const packages = ["client-ui-chat", "client-ui-layout", "client-ui-conversation", "client-ui-primitives", "client-ui-context-menu"] ;
+const markers = {
+  "client-ui-chat": "C", "client-ui-layout": "L", "client-ui-conversation": "V",
+  "client-ui-primitives": "P", "client-ui-context-menu": "M", "client-ui-dockkit": "D",
+  "client-ui-sidebar": "S", "client-ui-input-trigger": "T",
+};
+const packages = Object.keys(markers);
 if (process.argv[2] === "--packages") {
   for (const version of versions) for (const name of packages) console.log(version, name);
   process.exit(0);
@@ -25,7 +30,7 @@ for (const [, , selectors] of hostAnchors) for (const selector of selectors) {
     ? "assistant-step"
     : selector.match(/data-[\w-]+|--dsh-model-anchor|composerHero|sidebarCol|titleGroup|headerUtilities/)[0];
   const pattern = new RegExp("(?<![\\w-])"+token+"(?![\\w-])");
-  const cells = sources.map(group => group.map((text,i) => pattern.test(text) ? ["C","L","V","P","M"][i] : "").join("") || "–");
+  const cells = sources.map(group => group.map((text,i) => pattern.test(text) ? markers[packages[i]] : "").join("") || "–");
   rows.push("| `"+token+"` | "+cells.join(" | ")+" |");
 }
 

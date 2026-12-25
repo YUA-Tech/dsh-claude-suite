@@ -103,18 +103,18 @@ JSONL 路径边界取自后端公开配置 `config.root`，要求绝对路径。
 
 ## 宿主视觉锚点核对
 
-2026-12-25 对八个候选版本（含 `0.3.0-rc.5`）各五个核心 UI npm 包的 src 目录做了静态核对。C、L、V、P、M 依次对应 @deepseek-ai/dsh-client-ui- 前缀下的 chat、layout、conversation、primitives、context-menu。每列表示对应版本中出现该标记的包，– 表示在这五个核心包中未检出。CSS Modules 只检查编译前的标记，未验证哈希、选择器组合、祖先关系和实际布局。`0.3.0-rc.5` 已完成 40 包静态核对与真实 JSONL/SQLite 存储冒烟，维护者另确认上述八个版本已在桌面实测。针对特定页面，建议在 `0.3.0-rc.5` 中点击「检查当前页面锚点」并核对市场详情、连接器、审批卡、桌面引导等页面的柔性边缘生效情况。
+按 package.json 列出的 8 个 DSH 候选版，逐版核对 8 个 @deepseek-ai/dsh-client-ui- 开头的包。C、L、V、P、M 分别代表 chat、layout、conversation、primitives、context-menu，D、S、T 代表 dockkit、sidebar、input-trigger。表中的短横线表示在所查源码内未检出。静态命中不能证明运行时节点一定可见，也不能验证完整选择器、CSS 哈希或布局。
 
 在动效工作室的模块健康状态中点击“检查当前页面锚点”。仅抽查 56 个关键选择器（含 `assistant-step`、`data-chat-node-key` 与 9 处 DSH 面板/页面标记），不代表全部宿主 DOM 兼容。检查只在点击时执行，不追加常驻监听。首页、运行中、菜单、插件市场、连接器、审批卡和 Windows 标题栏等场景不一定同时出现。缺少标记时先确认场景，再检查具体选择器。宿主设置窗口可能遮挡或卸载部分节点。
 
-复核方法为将对应包解压至 ROOT/版本/client-ui-包名/package，运行 `npm run check:anchors -- ROOT --check`，比较下表。CI 自动下载这 35 个指定版本的包并核对，差异需人工复核。
+复核方法为将对应包解压至 ROOT/版本/client-ui-包名/package，运行 `npm run check:anchors -- ROOT --check`，比较下表。CI 自动下载这 64 个指定版本的包并核对，差异需人工复核。
 
 | 标记 | 0.2.2-rc.3 | 0.2.2-rc.4 | 0.2.2-rc.5 | 0.3.0-rc.1 | 0.3.0-rc.2 | 0.3.0-rc.3 | 0.3.0-rc.4 | 0.3.0-rc.5 |
 |---|---|---|---|---|---|---|---|---|
 | `composerHero` | V | V | V | V | V | V | V | V |
 | `titleGroup` | V | V | V | V | V | V | V | V |
 | `data-composer-placeholder` | V | V | V | V | V | V | V | V |
-| `data-composer-card` | V | V | V | V | V | V | V | V |
+| `data-composer-card` | VT | VT | VT | VT | VT | VT | VT | VT |
 | `data-composer-input` | V | V | V | V | V | V | V | V |
 | `--dsh-model-anchor` | – | – | – | – | – | – | – | – |
 | `data-conversation-session` | V | V | V | V | V | V | V | V |
@@ -137,12 +137,12 @@ JSONL 路径边界取自后端公开配置 `config.root`，要求绝对路径。
 | `data-turn-process-member` | C | C | C | C | C | C | C | C |
 | `sidebarCol` | L | L | L | L | L | L | L | L |
 | `data-sidebar-drawer` | L | L | L | L | L | L | L | L |
-| `data-sidebar-collapsed` | L | L | L | L | L | L | L | L |
-| `data-dockkit-pane` | – | – | – | – | – | – | – | – |
-| `data-dockkit-pane-active` | – | – | – | – | – | – | – | – |
+| `data-sidebar-collapsed` | LS | LS | LS | LS | LS | LS | LS | LS |
+| `data-dockkit-pane` | D | D | D | D | D | D | D | D |
+| `data-dockkit-pane-active` | D | D | D | D | D | D | D | D |
 | `data-rightbar-col` | L | L | L | L | L | L | L | L |
 | `data-rightbar-collapsed` | L | L | L | L | L | L | L | L |
-| `data-windows-titlebar` | CLV | CLV | CLV | CLV | CLV | CLV | CLV | CLV |
+| `data-windows-titlebar` | CLVDS | CLVDS | CLVDS | CLVDS | CLVDS | CLVDS | CLVDS | CLVDS |
 | `data-interaction-prompt` | – | – | – | – | – | – | – | – |
 | `data-permission-prompt` | – | – | – | – | – | – | – | – |
 | `data-approval-card` | – | – | – | – | – | – | – | – |
@@ -158,17 +158,21 @@ JSONL 路径边界取自后端公开配置 `config.root`，要求绝对路径。
 | `data-guide-page` | – | – | – | – | – | – | – | – |
 | `data-desktop-onboarding` | – | – | – | – | – | – | – | – |
 | `data-conversation-tabs` | V | V | V | V | V | V | V | V |
-| `data-sidebar-toggle` | – | – | – | – | – | – | – | – |
-| `data-sidebar-opener` | – | – | – | – | – | – | – | – |
-| `headerUtilities` | V | V | V | V | V | V | V | V |
+| `data-sidebar-toggle` | S | S | S | S | S | S | S | S |
+| `data-sidebar-opener` | S | S | S | S | S | S | S | S |
+| `headerUtilities` | VS | VS | VS | VS | VS | VS | VS | VS |
 | `data-chat-motion` | C | C | C | C | C | C | C | C |
-| `data-dragging` | LV | LV | LV | LV | LV | LV | LV | LV |
-| `data-shortcut-modal` | P | P | P | P | P | P | P | P |
-| `data-trigger-menu` | – | – | – | – | – | – | – | – |
+| `data-dragging` | LVS | LVS | LVS | LV | LV | LV | LV | LV |
+| `data-shortcut-modal` | PS | PS | PS | PS | PS | PS | PS | PS |
+| `data-trigger-menu` | T | T | T | T | T | T | T | T |
 | `data-context-menu` | PM | PM | PM | PM | PM | PM | PM | PM |
 | `data-anchor-side` | P | P | P | P | P | P | P | P |
 
-> 待真机复核说明：以下 18 个标记未出现在上述五个核心 UI 包中。其中 9 个已静态核对自 DSH `0.3.0-rc.5` 对应功能专包（`data-plugin-panel` 来自 `client-ui-plugin-manager`；`data-market-detail` 来自 `client-ui-plugin-market`；`data-question-key` / `data-plan-review-key` 来自 `client-ui-user-questions`；`data-action-card` 来自 `client-ui-action-cards`；`data-connector-page` / `data-custom-server-page` 来自 `client-ui-connectors`；`data-guide-page` 来自 `client-ui-agent-preset`；`data-desktop-onboarding` 来自 `client-ui-settings-account`），其余 9 个（`--dsh-model-anchor`、`data-dockkit-pane`、`data-dockkit-pane-active`、`data-interaction-prompt`、`data-permission-prompt`、`data-approval-card`、`data-sidebar-toggle`、`data-sidebar-opener`、`data-trigger-menu`）沿用历史清单，均保留在检查器中供真机场景复核。
+新增的 5 个标记在 8 个版本均命中。DockKit 的 TabLayout 和 TabPanel 按选中状态标记面板，SidebarRoot 和 HeaderLeadingControls 提供侧栏开关，输入触发菜单由 MenuView 渲染。插件替换宿主侧栏后，原生开关可能不存在。
+
+表中未命中的 13 个标记里，有 9 个在 0.3.0-rc.5 的功能专包中核对过。plugin-manager 和 plugin-market 分别提供 data-plugin-panel 和 data-market-detail，user-questions 提供 data-question-key 和 data-plan-review-key，action-cards 提供 data-action-card，connectors 提供 data-connector-page 和 data-custom-server-page，agent-preset 和 settings-account 分别提供 data-guide-page 和 data-desktop-onboarding。
+
+其余 4 个仍需按场景复核。打开模型菜单时检查 --dsh-model-anchor，在交互、权限请求和审批卡出现时分别核对 data-interaction-prompt、data-permission-prompt 和 data-approval-card。0.3.0-rc.5 的 client-ui-approval 在 ApprovalCard.tsx 中使用 data-approval-key，不能据此确认 data-approval-card。仅为检查界面时无需批准请求。
 
 ## 样式性能注意
 

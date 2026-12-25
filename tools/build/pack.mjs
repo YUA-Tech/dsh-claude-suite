@@ -21,7 +21,7 @@ const {sourceSha256} = build;
 fs.mkdirSync("dist", { recursive: true });
 const cli = process.env.npm_execpath;
 const npmBin = cli ? process.execPath : "npm";
-const packed = execFileSync(
+const packOutput = execFileSync(
   npmBin,
   [
     ...(cli ? [cli] : []),
@@ -29,18 +29,23 @@ const packed = execFileSync(
     "--ignore-scripts",
     "--pack-destination",
     "dist",
-    "--silent",
+    "--json",
   ],
   {
     encoding: "utf8",
     shell: !cli && process.platform === "win32",
   },
-)
-  .trim()
-  .split(/\r?\n/)
-  .pop();
+);
+const [packed] = JSON.parse(packOutput);
+const contents = new Set(packed.files.map(file => file.path));
+for (const file of contents) {
+  if (file.startsWith("docs/screenshots/")) throw Error("Repository screenshot in npm package: " + file);
+}
+for (const file of pkg.files.filter(name => !name.endsWith("/"))) {
+  if (!contents.has(file)) throw Error("Missing npm file: " + file);
+}
 const filename = `${pkg.name}-${pkg.version}.tgz`;
-if (packed !== filename) throw Error("Unexpected npm pack output");
+if (packed.filename !== filename) throw Error("Unexpected npm pack output");
 const tarball = path.join("dist", filename);
 const bytes = fs.readFileSync(tarball);
 if (

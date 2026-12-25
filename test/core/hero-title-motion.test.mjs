@@ -33,6 +33,11 @@ test("gsap is pinned as a dev dependency, with its license-bearing package in th
   assert.equal(pkg.devDependencies.gsap, "3.15.1");
   assert.equal(lock.packages[""].devDependencies.gsap, "3.15.1");
   assert.equal(lock.packages["node_modules/gsap"].version, "3.15.1");
+  const chunk = read("../../lib/client.lazy.js");
+  for (const name of ["GSAP", "CSSPlugin", "SplitText"]) {
+    const notice = chunk.match(/\/\*![\s\S]*?\*\//g)?.find(comment => comment.includes(name + " " + pkg.devDependencies.gsap));
+    assert.ok(notice?.includes("GreenSock") && notice.includes("https://gsap.com/standard-license"), name + " license missing");
+  }
   assert.equal(pkg.dependencies.gsap, undefined, "the runtime dependency is the bundled chunk, not a host install");
 });
 

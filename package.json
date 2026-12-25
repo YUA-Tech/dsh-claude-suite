@@ -44,7 +44,12 @@
     "fonts/noto-serif-sc/OFL.txt",
     "fonts/eb-garamond/OFL.txt",
     "BUILD.json",
-    "docs/"
+    "docs/BUILD.md",
+    "docs/FONTS.md",
+    "docs/MAINTENANCE.md",
+    "docs/RUNTIME.md",
+    "docs/TESTS.md",
+    "docs/TEXT-MOTION.md"
   ],
   "engines": {
     "node": ">=20",

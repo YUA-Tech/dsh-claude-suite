@@ -32,12 +32,11 @@ files are released under **CC0 1.0**; the mark itself is a trademark of
   any right to the trademark, and downstream users must make their own judgment
   about using it.
 - This project is not affiliated with, endorsed by, or sponsored by Anthropic.
-- No font binary, sprite or image file from Anthropic is redistributed: only one
-  SVG path string (1,811 bytes) appears, inline, in `src/css/tokens.css` and
-  `src/features/tokens.js`.
+- The same 1,811-byte outline appears in the package icon (`icon.svg`),
+  the CSS mask (`src/css/tokens.css`) and the JavaScript constant
+  (`src/features/tokens.js`). The README displays the package icon.
 
-`test/special/spark-mark.test.mjs` pins the outline to the published bytes so the two
-copies cannot drift and a hand-drawn replacement cannot slip back in.
+`test/special/spark-mark.test.mjs` checks all three copies against the published outline.
 
 ## 4. Host send path (`src/features/primaryIcon.js`)
 
@@ -216,7 +215,7 @@ SOFTWARE.
 
 "Claude" and "Anthropic" are trademarks of Anthropic, PBC. "DeepSeek" and "DeepSeek Harness" are trademarks of DeepSeek. References in compatibility metadata or theme descriptions identify interoperability targets only and do not imply endorsement. All original geometric SVG icons (`icon.svg`, crescent, sidebar icons) in this repository are authored specifically for `dsh-claude-suite`.
 
-## Sidebar icons · Lucide 0.468.0
+## 11. Sidebar icons · Lucide 0.468.0
 
 [Original SVG sources](https://github.com/lucide-icons/lucide/tree/0.468.0/icons) converted to React element data.
 
@@ -237,7 +236,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-## Morphicons 2.0.2
+## 12. Morphicons 2.0.2
 
 [Source](https://github.com/guillermolg00/morphicons). Bundled in the deferred client chunk (`src/engine/morphRuntime.js`) to drive closed-form polar shape alignment (`resampleIcon`, `buildPlan`, `interpPolar`, `iconToCubics`, `cubicsToPathD`, `serialize`) and spring physics (`Spring`) for interactive sidebar icons and the header theme toggle.
 
@@ -263,7 +262,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Motion 15.0.3
+## 13. Motion 15.0.3
 
 [Source](https://github.com/motiondivision/motion). Bundled in the deferred client chunk (`src/engine/morphRuntime.js`) via `motion/mini` (`animate`) and `motion` (`spring`) to drive GPU-composited physical spring micro-interactions (hover lift, tactile press recoil, release rebound, state-toggle settle pulse, and theme-toggle celestial spring) alongside Morphicons geometry morphing.
 
@@ -290,11 +289,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## 7. GSAP (hero title only)
+## 14. GSAP (home greeting)
 
-`gsap` 3.15.1 and its `SplitText` 3.15.1 plugin are bundled, unmodified, into the
-deferred client chunk (`lib/client.lazy.js`) and are used only for the greeting
-headline, never for the session transcript. Copyright 2008–2026 GreenSock. They
-are distributed under the GreenSock standard "no charge" license, not this
-project's MIT license: https://gsap.com/standard-license. The package and its
-license header remain in the dependency tree and the bundle. 
+The deferred client (`lib/client.lazy.js`) bundles and minifies GSAP, CSSPlugin
+and SplitText from `gsap` 3.15.1 for the home greeting. The bundle preserves
+the upstream copyright and license notices for these components.
+
+Copyright 2008–2026, GreenSock. All rights reserved.
+These components are subject to the [GreenSock Standard License](https://gsap.com/standard-license)
+and are excluded from this project's MIT license.

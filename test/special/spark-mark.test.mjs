@@ -29,6 +29,8 @@ const readPath = async () => {
 
 test("the spark is the published Claude outline, not a drawn star", async () => {
   const path = await readPath();
+  const icon = await readFile(new URL("../../icon.svg", import.meta.url), "utf8");
+  assert.equal(icon.match(/<path\b[^>]*\sd="([^"]+)"/)?.[1], path, "package icon differs from the shared outline");
   assert.ok(path.startsWith(PUBLISHED_START), `unexpected outline: ${path.slice(0, 24)}`);
   assert.ok(!path.includes(OLD_DRAWN_START), "the hand-drawn eight-point star is back");
   assert.equal(

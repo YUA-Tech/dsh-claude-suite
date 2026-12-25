@@ -2,6 +2,9 @@
 
 ## 1.0.2
 
+- 保留延迟加载脚本中的 GSAP、CSSPlugin 和 SplitText 许可头，补充包图标来源与第三方许可说明。
+- npm 安装包保留说明文档与许可文件，截图通过仓库链接展示。源码包仍包含原图。
+- 宿主标记检查增加 DockKit、侧栏和输入菜单，覆盖 8 个候选版的 64 个 UI 包。
 - 新增英文 README、浅色和深色组件截图，补充 npm 搜索关键词。
 - 支持 DSH 0.2.2-rc.3，兼容矩阵覆盖八个已实测的候选版。
 - 增加 GitHub 标签发布流程，校验版本与更新记录后发布已测试的 npm 包并附带来源证明。
@@ -11,7 +14,9 @@
 - 合并表单、开关和热力图拖动样式，统一圆角变量，压缩 CSS 字典及客户端脚本。
 - 运行时和打包流程从 `package.json` 读取版本号。补充拖动说明与覆盖率基线。
 
-## 1.0.0 · 2026-12-25
+## 1.0.0
+
+### 2026-12-25
 
 - **补记前两轮提交（`1d8a7a38`、`0b791a05`）**：
   - `1d8a7a38`：在 `tools/build/compile.mjs` 引入 Terser 5.44.1 链接后局部标识符混淆瘦身（保留宿主属性与延迟块接口），并修复流式自动跟随滚动的停顿与衔接问题。
@@ -37,12 +42,7 @@
   - 由 `studio` 统一导出 `capsuleRef` / `springCapsule` / `installSwitchDrag` 消除 `capsule.js` 在入口与延迟块中的双份打包，合并 `surfaces.js`/`domBus.js`/`softEdges.js` 公共面板属性列表，并在 `panels-chrome.css` / `soft-material.css` / `switches.css` 采用 CSS 嵌套收紧重复选择器：入口 682,564 B（gzip 约 224.8 KB）、延迟块 252,250 B、合计 934,814 B（距 970,000 B 上限留有 35,186 B / 3.63% 余量）；重校偏紧的单模块预算上限至约 3% 余量以消除全部预算贴线告警。
   - 锚点检查器与 `docs/RUNTIME.md` 矩阵扩充至 56 项（纳入 `assistant-step`、`data-chat-node-key` 及 9 处新增 DSH 页面/卡片标记）；新增开关与热力图胶囊拖拽、宿主开关 `softEdges` 豁免、无反光纯深度与图标光学线宽回归测试（Node 24 完整套件 563 项），同步更新 `docs/TESTS.md`、`docs/TEXT-MOTION.md` 与 `README.md`。
 
-## 1.0.1
-
-- 合并表单、开关和热力图拖动样式，统一圆角变量，压缩 CSS 字典及客户端脚本。
-- 运行时和打包流程从 `package.json` 读取版本号。补充拖动说明与覆盖率基线。
-
-## 1.0.0 · 2026-12-22
+### 2026-12-22
 
 - 按用户确认，把真实依赖用于套件自己的 hero 标题：`devDependencies.gsap = "3.15.1"`（随延迟块打包，入口不含 SplitText），新增 `src/features/heroTitleMotion.js` 并以 `initHeroTitleMotion` 从 `src/lazy.js` 导出；`greetings.js` 经 `ensureLazy()` 接线，使用 SplitText 的 `type:"lines,words,chars"`、`mask:"lines"`、`aria:"auto"`、`autoSplit:true`、`onSplit` 返回逐字 `gsap.fromTo`（yPercent 118→0 / opacity 0→1，duration .62/speed，stagger .018/speed，power3.out，clearProps）——字体/宽度变化自动重切并续接动画，原始整句保留为 aria-label。加载期 `data-cs-title-pending` 压住旧 CSS 入场；`studio.blocked("home")` 时 revert、门重开再由 studio 订阅重新 sync；改写文本前 revert，外部改写只 kill 不 revert；卸载 dispose。
 - 新增 `test/core/hero-title-motion.test.mjs`（SplitText 契约、入口不含 SplitText、devDep/锁定版本、闭门 inert）；预算：lazy 172,021 → 251,772 B、合计 940,774 B（上限 925,000 → 970,000），入口 689,002 B、gzip 228,276 < 230,000。GSAP 许可证写入 NOTICE。
@@ -72,12 +72,7 @@
 - 修复侧栏「视图选项」弹层错位：`.csb-section-bar` 常驻的 `transform: translate3d(0, 0, 0) scale(1)` 会建立 fixed 弹层的包含块，使菜单按标题行的局部坐标偏移并越出侧栏；静止态改为 `transform: none`（搜索态过渡不变），弹层宽度和水平位置按 `nav.csb` 的实际边界在两侧各留 8px 夹紧。新增 `view-options-position.test.mjs` 回归。
 
 
-## 1.0.1
-
-- 合并表单、开关和热力图拖动样式，统一圆角变量，压缩 CSS 字典及客户端脚本。
-- 运行时和打包流程从 `package.json` 读取版本号。补充拖动说明与覆盖率基线。
-
-## 1.0.0 · 2026-12-20
+### 2026-12-20
 
 - 补充胶囊滑块测试使函数覆盖率回到下限之上，覆盖率检查纳入 gate；账本提示不再指向已移除的备份导入。
 - 性能模式或检测到帧压力时，深浅色扩散改用硬边 `clip-path`，省去逐帧重绘全屏遮罩的开销。

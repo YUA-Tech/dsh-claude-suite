@@ -14,7 +14,9 @@ const pkg = JSON.parse(read("package.json"));
 
 test("package.json is the single source of the version", () => {
   assert.match(pkg.version, /^\d+\.\d+\.\d+(?:-rc\.\d+)?$/);
-  assert.equal(read("CHANGELOG.md").match(/^## (\S+)/m)?.[1], pkg.version);
+  const versionsInLog = [...read("CHANGELOG.md").matchAll(/^## (\d+\.\d+\.\d+(?:-rc\.\d+)?)\b/gm)].map(m => m[1]);
+  assert.equal(versionsInLog[0], pkg.version);
+  assert.equal(new Set(versionsInLog).size, versionsInLog.length, "duplicate release heading");
   assert.ok(read("README.en.md").includes(pkg.engines.dsh));
   assert.equal(pkg.license, "MIT");
   assert.equal(pkg.engines.node, ">=20");
@@ -56,13 +58,21 @@ test("lockfile, client and build ID follow the package version", () => {
 });
 
 test("both READMEs link to packaged documents and the same desktop screenshots", () => {
-  const screenshots = ["01-home", "02-sidebar", "03-heatmap", "04-motion-studio"];
+  const raw = "https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/";
+  const screenshots = fs.readdirSync(new URL("docs/screenshots/", root)).filter(name => name.endsWith(".png"));
+  for (const required of ["01-home", "02-sidebar", "03-heatmap", "04-motion-studio", "zh", "en"])
+    assert.ok(screenshots.includes(required + ".png"), required);
   for (const file of ["README.md", "README.en.md"]) {
     const page = read(file);
     assert.ok(pkg.files.includes(file));
     for (const name of screenshots)
-      assert.ok(page.includes("(docs/screenshots/" + name + ".png)"), file + ": " + name);
+      assert.ok(page.includes("(" + raw + "docs/screenshots/" + name + ")"), file + ": " + name);
     for (const [, link] of page.matchAll(/(?:\]\(|(?:href|src)=")([^")]+)[")]/g)) {
+      if (link.startsWith(raw)) {
+        const target = new URL(link.slice(raw.length), root);
+        assert.ok(target.href.startsWith(root.href) && fs.statSync(target).isFile(), link);
+        continue;
+      }
       if (/^https?:/.test(link)) continue;
       const target = new URL(link, root);
       assert.ok(target.href.startsWith(root.href), link);

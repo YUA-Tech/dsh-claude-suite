@@ -192,7 +192,7 @@ let lazyChunk = { route: "", stableRoute: "", file: "" };
 // must keep their original spellings across independent builds.
 async function finalizeScript(result) {
   const {code} = await minify(result.outputFiles[0].text, {
-    ecma: 2022, compress: {passes: 2}, mangle: true, format: {comments: false},
+    ecma: 2022, compress: {passes: 2}, mangle: true, format: {comments: /GreenSock/},
   });
   if (!code) throw Error("Empty linked client");
   new vm.Script(code);
@@ -212,7 +212,7 @@ async function compileChunk() {
     treeShaking: true,
     minify: true,
     charset: "utf8",
-    legalComments: "none",
+    legalComments: "eof",
     loader: { ".css": "text" },
     define: { __TEST__: "false", __SUITE_BUILD__: JSON.stringify(integrity.sourceSha256) },
     metafile: true,

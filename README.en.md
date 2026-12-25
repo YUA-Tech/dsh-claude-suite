@@ -1,4 +1,4 @@
-<p align="center"><img src="icon.svg" width="54" alt=""></p>
+<p align="center"><img src="https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/icon.svg" width="54" alt=""></p>
 <h1 align="center">DSH Claude Suite</h1>
 
 <p align="center">A Claude-inspired theme, a session sidebar, a usage heatmap and adjustable motion for DeepSeek Harness.</p>
@@ -16,7 +16,7 @@
   <a href="https://github.com/wang12-tech/dsh-claude-suite/issues">Issues</a>
 </p>
 
-![Dark home screen, composer and shortcuts](docs/screenshots/01-home.png)
+![Dark home screen, composer and shortcuts](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/01-home.png)
 
 ## Install and enable
 
@@ -28,6 +28,8 @@
 `0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5`
 
 </details>
+
+Only the listed release candidates are supported. Stable versions 0.2.2, 0.2.3 and 0.3.0 have not been verified on desktop.
 
 1. Sign in to GitHub and open the [builds on main](https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain). Select the latest successful run and download **tested-package** under **Artifacts**. Extract the archive to get the installer and `RELEASE.txt`. If the artifact has expired, use the source build instructions below.
 2. Place the `.tgz` file in the DSH plugin dependency directory. Run the following there, replacing VERSION with the downloaded version number.
@@ -45,7 +47,7 @@
 
 | Session sidebar | Usage heatmap |
 | :---: | :---: |
-| ![Workspaces and sessions](docs/screenshots/02-sidebar.png) | ![Daily activity](docs/screenshots/03-heatmap.png) |
+| ![Workspaces and sessions](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/02-sidebar.png) | ![Daily activity](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/03-heatmap.png) |
 | Group, search, pin or archive sessions. | Drag the range selector to review sessions and token usage. |
 
 ### Motion Studio
@@ -55,13 +57,13 @@ Start with a preset and adjust speed and intensity. Toggle effects such as strea
 <details>
 <summary>View Motion Studio on desktop</summary>
 
-![Presets, speed, intensity and switches](docs/screenshots/04-motion-studio.png)
+![Presets, speed, intensity and switches](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/04-motion-studio.png)
 
 </details>
 
 Desktop screenshots come from DSH on Windows. Gray blocks conceal personal details.
 
-[Light settings preview](docs/screenshots/zh.png) · [Dark settings preview](docs/screenshots/en.png)
+[Light settings preview](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/zh.png) · [Dark settings preview](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/en.png)
 
 ## Long conversations
 
@@ -90,4 +92,4 @@ Find the installer in `dist/`. Compare the SHA-256 of a downloaded or locally bu
 
 [Runtime](docs/RUNTIME.md) · [Build](docs/BUILD.md) · [Tests](docs/TESTS.md) · [Fonts](docs/FONTS.md) · [Text motion](docs/TEXT-MOTION.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-[MIT license](LICENSE). See [third-party notices](NOTICE.md) and [font licenses](fonts/NOTICE.md). This project is independent of DeepSeek and Anthropic.
+Original code uses the [MIT license](LICENSE). See [third-party notices](NOTICE.md) and [font licenses](fonts/NOTICE.md) for GSAP, icons and fonts. The MIT license grants no rights to the Claude trademark. This project is independent of DeepSeek and Anthropic.

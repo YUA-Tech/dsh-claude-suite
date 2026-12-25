@@ -1,4 +1,4 @@
-<p align="center"><img src="icon.svg" width="54" alt=""></p>
+<p align="center"><img src="https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/icon.svg" width="54" alt=""></p>
 <h1 align="center">DSH Claude Suite</h1>
 
 <p align="center">为 DeepSeek Harness 提供 Claude 风味主题、会话侧栏、用量热力图和可调动效。</p>
@@ -16,7 +16,7 @@
   <a href="https://github.com/wang12-tech/dsh-claude-suite/issues">反馈问题</a>
 </p>
 
-![深色首页、消息输入区与快捷操作](docs/screenshots/01-home.png)
+![深色首页、消息输入区与快捷操作](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/01-home.png)
 
 ## 安装与启用
 
@@ -28,6 +28,8 @@
 `0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5`
 
 </details>
+
+兼容范围仅限以上候选版。稳定版 0.2.2、0.2.3 和 0.3.0 尚未完成实机验证。
 
 1. 登录 GitHub，打开 [main 分支的构建记录](https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain)。进入最近一次带绿色对勾的成功运行，在 **Artifacts** 下载 **tested-package**，解压得到安装包和 `RELEASE.txt`。若构建已过期，可按下方说明从源码打包。
 2. 将 `.tgz` 放入 DSH 的插件依赖目录，在该目录运行以下命令。将 VERSION 替换为实际版本号。
@@ -45,7 +47,7 @@
 
 | 会话侧栏 | 用量热力图 |
 | :---: | :---: |
-| ![工作区与会话列表](docs/screenshots/02-sidebar.png) | ![每日用量分布](docs/screenshots/03-heatmap.png) |
+| ![工作区与会话列表](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/02-sidebar.png) | ![每日用量分布](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/03-heatmap.png) |
 | 按工作区分组，搜索、置顶或归档会话。 | 拖动时间范围，查看每天的会话与 Token 用量。 |
 
 ### 动效工作室
@@ -55,13 +57,13 @@
 <details>
 <summary>查看动效工作室实机截图</summary>
 
-![预设、速度、强度与功能开关](docs/screenshots/04-motion-studio.png)
+![预设、速度、强度与功能开关](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/04-motion-studio.png)
 
 </details>
 
 实机截图来自 Windows 版 DSH，灰色区域已遮挡个人信息。
 
-[浅色设置预览](docs/screenshots/zh.png) · [深色设置预览](docs/screenshots/en.png)
+[浅色设置预览](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/zh.png) · [深色设置预览](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/en.png)
 
 ### 长对话性能
 
@@ -101,4 +103,4 @@ npm run gate
 
 [运行逻辑](docs/RUNTIME.md) · [构建核验](docs/BUILD.md) · [测试](docs/TESTS.md) · [字体](docs/FONTS.md) · [文字动效](docs/TEXT-MOTION.md) · [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md)
 
-项目采用 [MIT 许可证](LICENSE)。第三方代码、字体与商标归属见 [NOTICE.md](NOTICE.md) 和 [字体声明](fonts/NOTICE.md)。本项目与 DeepSeek、Anthropic 无隶属或背书关系。
+本项目原创代码采用 [MIT 许可证](LICENSE)。GSAP、第三方图标和字体各自适用的条款见 [第三方声明](NOTICE.md) 和 [字体声明](fonts/NOTICE.md)。MIT 许可不授予 Claude 商标使用权。本项目与 DeepSeek、Anthropic 无隶属或背书关系。
