@@ -1,6 +1,6 @@
 {
   "name": "dsh-claude-suite",
-  "version": "1.0.2",
+  "version": "1.0.6",
   "description": "A Claude-inspired theme, session sidebar, usage heatmap and adjustable motion for DeepSeek Harness.",
   "keywords": [
     "dsh",

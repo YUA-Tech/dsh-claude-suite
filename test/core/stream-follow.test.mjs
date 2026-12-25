@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import initCommon from "../../src/engine/common.js";
 import initStream from "../../src/engine/stream.js";
 
-function makeStreamFixture({ motionScale = 1, pressure = 0, replySpark = true, ResizeObserver } = {}) {
+function makeStreamFixture({ motionScale = 1, pressure = 0, replySpark = true, host, ResizeObserver } = {}) {
   let nowMs = 1000;
   let frameSeq = 0;
   const pipelines = new Map();
@@ -140,9 +140,12 @@ function makeStreamFixture({ motionScale = 1, pressure = 0, replySpark = true, R
     };
   }
 
+  let mode="auto", modeListener;
   const cse = {
+    onMode(fn){modeListener=fn;return ()=>modeListener=null},
+    load:()=>mode==="performance"?1:mode==="auto"?pressure:0,
     motion: {pressure: () => pressure},
-    enabled: () => true,
+    enabled: () => mode!=="off",
     guard: {
       boundary: () => ({
         run: (fn) => fn(),
@@ -177,6 +180,7 @@ function makeStreamFixture({ motionScale = 1, pressure = 0, replySpark = true, R
   };
 
   const env = {
+    CSS:{escape:String},
     ResizeObserver,
     document: doc,
     performance: { now: () => nowMs },
@@ -226,7 +230,7 @@ function makeStreamFixture({ motionScale = 1, pressure = 0, replySpark = true, R
     spatial,
   );
 
-  core.attach({ subscribe: () => () => {} });
+  core.attach({ subscribe: () => () => {} },host);
   function stepFrame(dt = 16) {
     nowMs += dt;
     const batch = [...pipelines.entries()];
@@ -257,6 +261,7 @@ function makeStreamFixture({ motionScale = 1, pressure = 0, replySpark = true, R
     stepFrame,
     emit,
     triggerScroll,
+    setMode(next){mode=next;modeListener?.(mode)},
     setUserDetached: (val) => (userDetached = val),
     getResetCalls: () => resetCalls,
     makeNode,
@@ -692,4 +697,53 @@ test("a wheel event at the very top cannot strand the first short reply",()=>{
   f.triggerScroll();
   assert.ok(f.core.snapshot().activeChase);
   f.core.dispose();
+});
+
+test("live follow detaches on CSE shutdown and rediscovers the row on re-enable",()=>{
+  const f=makeStreamFixture();
+  Object.assign(f.scroller,{scrollTop:310,scrollHeight:1000});
+  f.core.refresh(); f.stepFrame();
+  assert.equal(f.core.snapshot().activeChase,true);
+  f.setMode("off"); f.stepFrame();
+  assert.equal(f.core.snapshot().activeChase,false);
+  assert.equal(f.scroller.scrollTop,310);
+  f.setMode("performance"); f.stepFrame();
+  assert.equal(f.core.frameLoad(),1);
+  assert.equal(f.core.snapshot().activeChase,true);
+  f.setMode("quality");
+  assert.equal(f.core.frameLoad(),0);
+  f.core.dispose();
+  f.setMode("auto");
+  assert.equal(f.stepFrame(),0);
+});
+
+test("retained DSH chat wakes one CSE pane only on turn transitions and detaches on mode change",()=>{
+  const session={sessionId:"sess-1"};
+  let turn=0,notify,off=0;
+  const view={
+    openTurn:{getSnapshot:()=>turn,subscribe(fn){notify=fn;return ()=>off++}},
+    target:()=>({getSnapshot:()=>({order:["u","a"],nodes:{get:key=>({kind:key==="u"?"user":"assistant-step"})}})})
+  };
+  const host={get:key=>key==="sessions"?{binding:()=>session}:{binding:()=>view}};
+  const f=makeStreamFixture({host});
+  f.response.setAttribute("data-chat-node-key","a");
+  const user=f.makeNode("div",{"data-chat-node-key":"u","data-chat-flow-kind":"user"});
+  f.scroller.appendChild(user);
+  f.core.refresh();f.stepFrame();
+  const snapshot=()=>f.core.snapshot().chatBinding;
+  assert.equal(snapshot().hits,1);
+  const start=f.core.snapshot().flushes;
+  notify();notify();f.stepFrame();
+  assert.equal(f.core.snapshot().flushes,start);
+  turn=1;notify();turn=2;notify();f.stepFrame();
+  assert.equal(f.core.snapshot().flushes,start+1);
+  assert.equal(snapshot().reused,2);
+  assert.equal(snapshot().signals,2);
+  f.setMode("off");f.stepFrame();
+  assert.equal(off,1);
+  notify();assert.equal(f.stepFrame(),0);
+  f.setMode("auto");f.stepFrame();
+  assert.equal(snapshot().panes,1);
+  f.core.dispose();
+  assert.equal(off,2);
 });

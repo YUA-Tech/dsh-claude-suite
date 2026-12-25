@@ -15,9 +15,11 @@ test("entry and deferred bundle budgets", () => {
   const entry=readFileSync("lib/client.js"), lazy=readFileSync("lib/client.lazy.js");
   const gzip=gzipSync(entry,{level:9}).length;
   console.log({entry:entry.length,gzip,lazy:lazy.length});
-  checkBudget("entry",entry.length,750000);
+  checkBudget("entry",entry.length,690000);
   checkBudget("entry gzip",gzip,230000);
-  checkBudget("combined client",entry.length+lazy.length,970000);
+  checkBudget("lazy",lazy.length,260000);
+  checkBudget("lazy gzip",gzipSync(lazy,{level:9}).length,93000);
+  checkBudget("combined client",entry.length+lazy.length,940000);
   for (const file of ["usage","usageEntrance"]) {
     const key="src/css/"+file+".css";
     for (const suffix of ["","-lazy"]) {
@@ -46,8 +48,10 @@ const MODULE_CEILINGS = {
     ["src/engine/streamFade.js", 20600],
     ["src/css/motion.css", 21200],
     ["src/engine/stream.js", 19800],
+    ["src/engine/chatBinding.js", 2800],
     ["src/engine/followMotion.js", 1050],
-    ["src/engine/streamPacing.js", 5100],
+    // 5100 -> 5450: row re-association, component re-takeover and the nesting guard.
+    ["src/engine/streamPacing.js", 5450],
     ["src/css/studio.css", 19200],
     ["src/css/conversation.css", 17300],
     ["src/features/details.js", 15700],
@@ -71,7 +75,8 @@ test("per-module byte ceilings", () => {
     const inputs = outputs[output]?.inputs;
     assert.ok(inputs, `${output} is in the module map`);
     for (const [file, ceiling] of rows) {
-      const bytes = inputs[file]?.bytesInOutput;
+      const base = inputs[file]?.bytesInOutput;
+      const bytes = file.endsWith("streamPacing.js") ? base + inputs["src/engine/streamTiming.js"].bytesInOutput : base;
       assert.notEqual(bytes, undefined, `${file} is still bundled into ${output}`);
       checkBudget(file,bytes,ceiling);
     }

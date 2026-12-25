@@ -565,3 +565,47 @@ test("automatic frame overload preserves CSS motion and respects real suppressio
   motion.stop();
   assert.equal(attrs.size,0);
 });
+
+test("feature clocks share one browser frame, keep pipeline order and reset with the engine",()=>{
+  const h=harness(), seen=[];
+  const engine=h.cse;
+  const ports=engine.frames;
+  for(const name of ["stream","process","icons","switches","sidebar"])
+    ports[name].requestAnimationFrame(time=>seen.push(name+time));
+  engine.schedulePipeline(()=>seen.push("read"),()=>{},()=>seen.push("write"));
+  assert.equal(engine.snapshot().pendingTasks,6);
+  h.run(17);
+  assert.deepEqual(seen,["read","write","stream17","process17","icons17","switches17","sidebar17"]);
+  assert.equal(engine.snapshot().pendingTasks,0);
+  assert.equal(engine.snapshot().frameRequests.process,1);
+  ports.stream.requestAnimationFrame(()=>seen.push("stale"));
+  engine.stop();
+  assert.equal(h.pending,null);
+  assert.equal(ports.stream.requestAnimationFrame(()=>{}),0);
+  engine.start({},"performance");
+  assert.equal(engine.snapshot().load,1);
+  assert.equal(engine.snapshot().frameRequests.stream,0);
+  const id=ports.sidebar.requestAnimationFrame(()=>seen.push("stale"));
+  engine.setMode("off");
+  ports.sidebar.cancelAnimationFrame(id);
+  assert.equal(h.pending,null);
+  const direct=ports.icons.requestAnimationFrame(()=>seen.push("direct"));
+  engine.setMode("auto");
+  ports.icons.cancelAnimationFrame(direct);
+  assert.equal(h.pending,null);
+  assert.equal(engine.snapshot().pendingTasks,0);
+  engine.stop();
+});
+
+test("mode listeners do not duplicate refreshes or outlive a CSE generation",()=>{
+  const h=harness(), modes=[];
+  const off=h.cse.onMode(mode=>modes.push(mode));
+  h.cse.setMode("performance");
+  h.cse.setMode("performance");
+  off();
+  h.cse.setMode("quality");
+  h.cse.onMode(mode=>modes.push(mode));
+  h.cse.stop();h.cse.start({},"auto");h.cse.setMode("off");
+  assert.deepEqual(modes,["performance"]);
+  h.cse.stop();
+});

@@ -111,6 +111,22 @@ export default function initCse(
         version,
         snapshot,
       });
+    // RAF-compatible ports use the same queue and cancellation namespace,
+    // including pending work when the user changes mode mid-gesture.
+    const modeListeners = new Set();
+    const submitted = {};
+    const frames = {};
+    for (const name of ["stream","process","icons","sidebar","switches"]) {
+      frames[name] = {
+        requestAnimationFrame(fn) {
+          const id = schedule(fn);
+          if (id) submitted[name]++;
+          return id;
+        },
+        cancelAnimationFrame: cancel,
+      };
+    }
+    const load = () => o === "performance" ? 1 : o === "auto" ? motion.pressure?.() ?? 0 : 0;
     function lowPolicy() {
       if (o === "off") return null;
       if (o === "quality") return quality;
@@ -118,12 +134,18 @@ export default function initCse(
       return adaptive[motion.pressure?.() ?? 0] ?? adaptive[0];
     }
     function setMode(we) {
-      ((o = I.has(we) ? we : "auto"), motion.modeChanged());
+      const previous = o;
+      o = I.has(we) ? we : "auto";
+      motion.modeChanged();
+      if (t && previous !== o) for (const fn of [...modeListeners]) {
+        try { fn(o); } catch (error) { H(error) }
+      }
     }
     function start(we, Me) {
       if (u) throw new Error("CSE cannot start during teardown");
       (t && stop(), setMode(Me));
       for (const Ue of Object.keys(K)) K[Ue] = 0;
+      for (const name of Object.keys(frames)) submitted[name] = 0;
       ((Z = 0.015),
         (fe = 1e3 / 60),
         (L = null),
@@ -180,6 +202,7 @@ export default function initCse(
         Object.values(pending).forEach(q => q.clear()),
         Object.values(running).forEach(q => q.clear()),
         standalone.clear(),
+        modeListeners.clear(),
         geometry.endFrame(),
         d.clear(),
         (L = null),
@@ -222,6 +245,8 @@ export default function initCse(
         version,
         active: t,
         mode: o,
+        frameRequests: {...submitted},
+        load: load(),
         capabilities: {
           ...T,
         },
@@ -561,9 +586,15 @@ export default function initCse(
       start,
       stop,
       setMode,
+      onMode(fn) {
+        modeListeners.add(fn);
+        return () => modeListeners.delete(fn);
+      },
       enabled,
       snapshot,
       schedule,
+      frames,
+      load,
       schedulePipeline,
       promote,
       cancel,

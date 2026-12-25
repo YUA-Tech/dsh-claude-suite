@@ -5,12 +5,12 @@
 | 关心的行为 | 代码入口 | 约束 |
 | --- | --- | --- |
 | 服务注册 | index.js、cordis.patch.yml | 字体与删除路由分别按宿主可用服务注册 |
-| 客户端装配 | src/main.js、src/app/entry.js | 使用宿主模块加载器，生产入口为 lib/client.js |
+| 客户端装配 | src/main.js、src/app/entry.js、src/app/featureRegistry.js | 使用宿主模块加载器，生产入口为 lib/client.js |
 | 样式级联 | src/css/index.js、src/css/tokens.css、src/features/tokens.js | 按入口拼接顺序检查覆盖，主题令牌与深色规则配套 |
 | 会话列表 | src/sidebar/components.js、components/、storage.js、batch.js、actions.js | 宿主维护会话状态，批量动作去重后按序执行，每项重新核对可见性与活动会话 |
 | 用量视图 | src/usage/usage.js、createCardMount.js、createUsageRenderer.js、ledger.js、numbers.js | 分开处理展示、记录与数值转换 |
 | 动效工作室 | src/features/createStudio.js、src/features/capsule.js、src/css/capsule.css、src/css/switches.css、src/css/studio.css | 三档预设与设置分页/选项条共用 `capsuleRef()`（由 `studio` 统一导出供延迟块复用，不再跨包重复打包），支持点击滑动、挤压回弹与鼠标按住拖拽落位；首页热力图 `.csb-usage-tabs` 与全部插件/宿主开关（`38×22px` 桌面纯哑光深度比例、`18×18px` 纯圆滑块）由 `installSwitchDrag` 统一提供 1:1 跟手拖拽与 `Escape` 取消，无反光白线与玻璃模糊。动效关闭或减少动态效果时仅保留状态与位置对齐 |
-| 流式文本 | src/engine/stream.js、streamPacing.js、followMotion.js、streamFade.js、streamGraphemes.js、createStreamIndex.js | `streamPacing.js` 包装宿主 `conversation.chat.node` 的 `assistant-step` 槽位，按字素与代码围栏状态平滑节拍释放末尾增量；`followMotion.js` 提供 `travelBudget()` 限速/预留刹车距离与 `listenForReading()` 向上滚轮/键盘阅读保护（识别嵌套滚动容器）；`streamFade.js` 使用 32 个高亮分组逐字淡入 |
+| 流式文本 | src/engine/stream.js、streamPacing.js、streamTiming.js、paneTail.js、followMotion.js、streamFade.js、streamGraphemes.js、createStreamIndex.js | `streamPacing.js` 包装宿主 `conversation.chat.node` 的 `assistant-step` 槽位，按字素与代码围栏状态平滑节拍释放末尾增量；`followMotion.js` 提供 `travelBudget()` 限速/预留刹车距离与 `listenForReading()` 向上滚轮/键盘阅读保护（识别嵌套滚动容器）；`streamFade.js` 使用 32 个高亮分组逐字淡入 |
 | 平滑材质与渐变 | src/engine/surfaces.js、src/features/softEdges.js、src/css/tokens.css、src/css/panels-chrome.css、src/css/soft-material.css、src/css/material-light.css | `tokens.css` 统一 `--claude-corner-shape: squircle` 与同心 R 角阶梯；`surfaces.js` 按需切换面板/设置/浮层三组可选样式表；`softEdges.js` 检测四边 `≥0.45px` 边框与 `inset` 零模糊描边（跳过 `[role="switch"]` 保护胶囊开关几何）并转为平滑超椭圆与三层柔性阴影；`material-light.css` 的暖光光泽渐变由「界面表面渐变」（`data-claude-gradient="off"`）控制开关 |
 | 图标变形 | src/engine/morphCatalog.js、src/engine/morphRuntime.js、src/sidebar/icons.js、src/css/iconMotion.css | 随延迟块 `lib/client.lazy.js` 加载；Morphicons 2.0.2 负责 23 个交互图标与主题切换的极分解路径变形，Motion 15.0.3（`motion/mini`）负责侧栏图标的 GPU 弹簧微交互，`icons.js` 以 `glyphStroke(size)` 按 SF Symbols 光学字重原则补偿不同尺寸线宽，`MarkIcon` 明确排除 |
 | 指示器 | src/engine/cornerDots.js | 六种状态为 default、think、search、write、read、code。 |
@@ -45,7 +45,17 @@
 - **宿主槽位节拍（`src/engine/streamPacing.js`）**：按需包装宿主 `conversation.chat.node` 插槽中 `key === "assistant-step"` 的唯一组件（仅限 `dsh-client-ui-chat` / `dsh-client-ui-conversation` 注册方），且只拦截 `status === "running"` 且新文本严格以前一次为前缀的增量后缀；纠错改写、工具切换、中断或终态直接透传原节点。正文按 `Intl.Segmenter` 字素边界平滑推进，通过 `[data-chat-node-key]` 绑定当前行并借 `IntersectionObserver` 在离屏时降频到 100 ms；检测到围栏代码块（`scanFence`）或大块积压（> 2048 字符）时整批释放，避免反复重解析半截代码。
 - **距离预算与阅读保护（`src/engine/followMotion.js`）**：`travelBudget(distance, viewport, elapsed, previousRate)` 按视口高度计算巡航上限与匀减速刹车距离，限制单帧跟随滚距而不改宿主行高；`listenForReading()` 在捕获阶段监听向上滚轮及 `ArrowUp` / `PageUp` / `Home` 键，若事件落点在具备独立滚动余量的嵌套容器内则不误中断主对话跟随，否则立即让出滚动控制权给用户阅读。
 
+## 会话绑定
+
+`stream.js` 的 flushPanes 先按面板收集快照和滚动位置，再更新属性。局部刷新保留空快照，以便清理已消失的回复。宿主索引不可用时，`paneTail.js` 逆序查找并跳过 pre 内部的高亮节点。遍历达到限制后仍可通过选择器回退。
+
+`src/engine/chatBinding.js` 按面板、会话 ID 与绑定对象识别当前会话。订阅 `openTurn`，不订阅整条事件流。只读 `target("chat").getSnapshot()` 中的顺序与节点类型，最多反查 48 个键。原生行缺失、折叠隐藏、宿主服务异常时回退到 DOM 定位。聊天区仍由宿主渲染。
+
+`window.__CLAUDE_SUITE_ENGINE__.snapshot().stream.chatBinding` 中，panes 表示已绑定面板，signals 表示收到的轮次变化，hits 是索引成功定位次数，reused 按复用的行计数，fallback 是回退次数，errors 是接口异常次数。禁用流式模块后统计可能不存在。运行 `node tools/bench/bench-chat-binding.mjs` 检查定位成本，可选参数为带有构建依赖的宿主 chat-snapshot-builder.ts 路径。
+
 ## 帧与事件
+
+诊断入口 `window.__CLAUDE_SUITE_ENGINE__.snapshot()` 中的 `frameRequests` 按 stream、process、icons、sidebar、switches 累计本次启动后各接口受理的请求数，包含取消的任务。多个请求可共享一帧。`load` 表示当前策略等级（0 常规、1 精简、2 高压），与实测压力 `motion.pressure` 分开。关闭调度后保留原生逐帧执行和取消，重新启用时刷新活动会话。
 
 `cse.js` 统一管理帧调度。流水线先读取和测量，再计算、写入，最后处理混合任务。低优先级任务按入队顺序执行。下表给出低优先级队列的软预算。每帧可用时间取单帧上限与距截止位置的剩余时间两者较小值。回调晚到会压缩预算。同步任务无法中途暂停。
 

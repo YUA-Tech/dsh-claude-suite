@@ -23,7 +23,9 @@ export function bindBeforeMatchExpand({ doc, scope, onReveal = null } = {}) {
 
 // DSH keeps both levels searchable via hidden=until-found. Measure only the
 // clicked turn, without changing its open state or replacing any host nodes.
-export function bindProcessMotion(doc, scope, studio) {
+export function bindProcessMotion(doc, scope, studio, cse) {
+  const clock = cse?.frames?.process ?? globalThis;
+  const blocked = () => studio.blocked("feedback") || doc.hidden || cse?.load?.() >= 2;
   const active = new Map();
   const pending = new Set();
   function measure(el) {
@@ -41,7 +43,7 @@ export function bindProcessMotion(doc, scope, studio) {
     const state = active.get(el);
     if (!state) return;
     active.delete(el);
-    if (state.raf) cancelAnimationFrame(state.raf);
+    if (state.raf) clock.cancelAnimationFrame(state.raf);
     state.job.cancel();
     for (const child of state.held) child.removeAttribute("data-cs-fold-hold");
   }
@@ -57,7 +59,7 @@ export function bindProcessMotion(doc, scope, studio) {
       start = { ...start, overflow: "clip" };
       end = { ...end, overflow: "clip" };
     }
-    const duration = el.hidden ? 245 : 285;
+    const duration = (el.hidden ? 245 : 285) * (cse?.load?.() ? .72 : 1) / (studio.speed?.() || 1);
     const job = el.animate([start, end], {
       duration, easing: "cubic-bezier(.26,.52,.27,1)",
     });
@@ -77,22 +79,25 @@ export function bindProcessMotion(doc, scope, studio) {
       if (active.get(el)?.job !== job) return;
       const time = job.currentTime + (last ? Math.min(24, now - last) : 8);
       last = now;
-      if (time >= duration || !el.isConnected || studio.blocked("feedback")) {
+      if (time >= duration || !el.isConnected || blocked()) {
         release(el);
         return;
       }
       job.currentTime = time;
-      state.raf = requestAnimationFrame(tick);
+      if (!(state.raf = clock.requestAnimationFrame(tick))) release(el);
     }
-    state.raf = requestAnimationFrame(tick);
+    if (!(state.raf = clock.requestAnimationFrame(tick))) release(el);
   }
-  scope.own(() => {
+  function clear() {
     for (const stop of pending) stop();
     for (const element of active.keys()) release(element);
-  });
+  }
+  scope.own(clear);
+  scope.listen(doc, "visibilitychange", () => { if (doc.hidden) clear() });
+  if (studio.subscribe) scope.own(studio.subscribe(() => { if (blocked()) clear() }));
   scope.listen(doc, "click", event => {
     const button = event.target.closest?.("button[data-process-activity],button[data-turn-process]");
-    if (!button || studio.blocked("feedback")) return;
+    if (!button || blocked()) return;
     const row = button.closest("[data-chat-turn]");
     if (!row?.parentElement) return;
     const nodes = button.hasAttribute("data-process-activity")
@@ -112,7 +117,7 @@ export function bindProcessMotion(doc, scope, studio) {
     });
     const observer = new MutationObserver(() => {
       stop();
-      if (studio.blocked("feedback")) return;
+      if (blocked()) return;
       const changed = before.filter(([el,,hidden]) =>
         el.isConnected && hidden !== !!el.hidden && !el.hasAttribute("data-chat-motion"));
       for (const [el] of changed) {

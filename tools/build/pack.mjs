@@ -48,6 +48,7 @@ const filename = `${pkg.name}-${pkg.version}.tgz`;
 if (packed.filename !== filename) throw Error("Unexpected npm pack output");
 const tarball = path.join("dist", filename);
 const bytes = fs.readFileSync(tarball);
+if (bytes.length > 410000) throw Error("Package budget exceeded: " + bytes.length + " > 410000");
 if (
   hashSource().sha256 !== sourceSha256 ||
   crypto

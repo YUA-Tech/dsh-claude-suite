@@ -295,7 +295,7 @@ export function useSidebarEffects({
       env.addEventListener("resize", onResize),
       () => {
         mountedRef.current = false;
-        for (const nt of pendingFramesRef.current) env.cancelAnimationFrame?.(nt);
+        for (const nt of pendingFramesRef.current) (cse?.frames?.sidebar ?? env).cancelAnimationFrame?.(nt);
         pendingFramesRef.current.clear();
         unsubscribeOverlays();
         clearTimeout(infoTimerRef.current);

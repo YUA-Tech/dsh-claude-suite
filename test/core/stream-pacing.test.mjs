@@ -68,7 +68,7 @@ test("code and reasoning coalesce while the viewport catches up",()=>{
   }
 });
 
-function mountPacer(){
+function mountPacer(cse=null){
   const ref={current:null}, frames=new Map();
   let id=0;
   const env={Intl,document:new EventTarget(),performance:{now:()=>0},
@@ -77,7 +77,7 @@ function mountPacer(){
   const React={useRef:()=>ref,useState:()=>[0,()=>{}],
     useLayoutEffect:fn=>fn(),createElement:(_,props)=>props.node};
   const slot={options:{key:"assistant-step"},component:()=>{}};
-  const dispose=installStreamPacing({slots:{entries:()=>[slot]}},React,{},null,null,env);
+  const dispose=installStreamPacing({slots:{entries:()=>[slot]}},React,{},cse,null,env);
   return {dispose,frames,
     show(text,usage,status="running"){
       return slot.component({sessionId:"a",node:{key:"k",data:{status,usage,blocks:[{kind:"text",text}]}}});
@@ -110,4 +110,38 @@ test("a closing fence arriving before the scheduled frame commits code as a unit
   assert.equal(p.show(end).data.blocks[0].text.length,end.length);
   p.dispose();
   assert.equal(p.frames.size,0);
+});
+
+test("switching CSE off cancels shared pacing and reveals the full suffix",()=>{
+  let fn, mode, enabled=true;
+  const clock={requestAnimationFrame(cb){fn=cb;return 1},cancelAnimationFrame(){fn=null}};
+  const p=mountPacer({frames:{stream:clock},enabled:()=>enabled,onMode(cb){mode=cb;return ()=>mode=null}});
+  p.show("开");
+  p.show("开头之后的完整输出");
+  assert.ok(fn);
+  assert.equal(p.frames.size,0);
+  enabled=false;
+  mode("off");
+  assert.equal(fn,null);
+  assert.equal(p.show("开头之后的完整输出").data.blocks[0].text,"开头之后的完整输出");
+  p.dispose();
+  assert.equal(mode,null);
+});
+
+test("long lines resume at the previous end and preserve partial closing fences",()=>{
+  const state=init();
+  let text="~~~js\n"+"a".repeat(65536);
+  assert.equal(scanFence(state,text),true);
+  const starts=[];
+  const tracked={
+    get length(){return text.length},
+    indexOf(value,start){starts.push(start);return text.indexOf(value,start)},
+    slice:(a,b)=>text.slice(a,b),
+  };
+  const end=text.length;
+  text+="x\n  ~~~";
+  assert.equal(scanFence(state,tracked),false);
+  assert.deepEqual(starts,[end,end,end+2]);
+  text+="x\r\n~~~\r\n";
+  assert.equal(scanFence(state,text),false);
 });

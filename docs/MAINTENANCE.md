@@ -36,3 +36,9 @@ node --test test/core/maintenance.test.mjs test/core/sidebar-render.test.mjs
 运行 `npm run gate`，Node.js 20 使用 `npm run gate:compat`。检查 [测试说明](TESTS.md) 和 [构建说明](BUILD.md)。源文件和测试一起交付，生成物由构建命令重建。
 
 涉及交互时，在 DSH 0.3.0-rc.2 中对照修改前后版本。重点复现拖拽中按 Escape、改名时切换会话、流式输出后删除会话、连续反向切换主题和插件卸载再启用。记录宿主版本、操作步骤及残留节点或焦点异常。自动化通过不能替代这些宿主检查。
+
+## 1.0.6 模块接入
+
+在 `src/app/entry.js` 装配功能，由 `src/app/featureRegistry.js` 统一管理即时安装、延迟安装和宿主能力检查。安装函数返回清理函数。异步任务完成时先校验当前启用状态和所属实例，避免旧任务写回。延迟样式插在主题节点之前，停用时随所属作用域清理。
+
+修改面板样式时检查 `src/engine/surfaces.js` 的媒体规则、折叠状态和卸载恢复。发布前运行 `npm run gate`，对照[测试说明](TESTS.md)与[构建预算](BUILD.md)更新中英文说明和更新记录。

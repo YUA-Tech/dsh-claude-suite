@@ -34,10 +34,10 @@
 在当前 DSH 配置的插件依赖目录打开终端，运行以下命令。
 
 ```sh
-npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz
+npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.6/dsh-claude-suite-1.0.6.tgz
 ```
 
-也可以[下载 .tgz 安装包](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz)到同一目录，再运行 `npm install ./dsh-claude-suite-1.0.2.tgz`。[发布页](https://github.com/YUA-Tech/dsh-claude-suite/releases/tag/install-1.0.2)的 `RELEASE.txt` 中有 SHA-256 校验值。
+也可以[下载 .tgz 安装包](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.6/dsh-claude-suite-1.0.6.tgz)到同一目录，再运行 `npm install ./dsh-claude-suite-1.0.6.tgz`。[发布页](https://github.com/YUA-Tech/dsh-claude-suite/releases/tag/install-1.0.6)的 `RELEASE.txt` 中有 SHA-256 校验值。
 
 也可把下载的 `.tgz` 拖给支持本机文件和命令执行的 AI，附上这句话。
 

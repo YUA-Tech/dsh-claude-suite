@@ -12,7 +12,8 @@ export function paneTail(pane, rows, boundary) {
   let cursor = pane.lastElementChild;
   let remaining = 128;
   while (cursor && cursor !== pane && remaining > 0) {
-    while (cursor.lastElementChild && remaining > 0) {
+    // Highlight spans inside a preformatted block are never host rows.
+    while (cursor.localName !== "pre" && cursor.lastElementChild && remaining > 0) {
       cursor = cursor.lastElementChild;
       remaining--;
     }

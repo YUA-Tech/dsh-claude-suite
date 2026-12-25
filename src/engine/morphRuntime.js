@@ -848,9 +848,10 @@ export function installIconMorph({
   }
 
   function scheduleTick(callback) {
-    if (typeof env?.requestAnimationFrame === "function") {
-      const frameId = env.requestAnimationFrame(callback);
-      return () => env.cancelAnimationFrame?.(frameId);
+    const clock = cse?.frames?.icons ?? env;
+    if (typeof clock?.requestAnimationFrame === "function") {
+      const frameId = clock.requestAnimationFrame(callback);
+      return frameId ? () => clock.cancelAnimationFrame?.(frameId) : null;
     }
     return null;
   }
@@ -1188,6 +1189,7 @@ export function installIconMorph({
   const themeMorph = createThemeMorphController({
     env,
     motionScale: readMotionScale,
+    scheduleFrame: scheduleTick,
     isReduced: () => !motionAllowedFor("theme"),
   });
   const previousThemeHook = env.__CLAUDE_SUITE_THEME_MORPH__;

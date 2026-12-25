@@ -9,6 +9,21 @@ npm run gate
 
 `gate` 在 Node 22/24 上依次执行构建、静态检查、字体核验、打包、带覆盖率的全套测试（含核心、专项和发布测试）与源码导出。Node 20 使用 `npm run gate:compat` 检查兼容性，执行同一套测试，省去该版本不支持的覆盖率参数和源码导出。任一步失败均会中断流程。只需生成客户端时执行 `npm run build`。强制编译使用 `node tools/build/compile.mjs --force`。
 
+## 1.0.6 交付预算
+
+| 对象 | 上限（字节） |
+| --- | ---: |
+| 主入口 | 690,000 |
+| 主入口 gzip | 230,000 |
+| 延迟包 | 260,000 |
+| 延迟包 gzip | 93,000 |
+| 两个脚本合计（未压缩） | 940,000 |
+| 安装包（tgz） | 410,000 |
+
+`test/release/budget.test.mjs` 按产物实际字节数检查前五项，gzip 使用级别 9。模块归属按 esbuild 输出单独核算，streamPacing 与 streamTiming 共享 5,100 字节。`tools/build/pack.mjs` 在打包后核对安装包上限。
+
+`tools/build/literals.mjs` 在构建时复用重复字符串。只有脚本体积和 gzip 体积同时下降才采用变换结果。文档也参与源码哈希，修订后需重新构建并以本次 RELEASE.txt 核对产物。
+
 ## 构建输入和输出
 
 - 修改源码请从 `src/` 和 `lib/server/` 入手。`lib/client.js` 是生成文件。

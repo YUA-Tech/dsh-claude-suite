@@ -34,10 +34,10 @@
 Open a terminal in the DSH profile’s plugin dependency directory and run the command below.
 
 ```sh
-npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz
+npm install https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.6/dsh-claude-suite-1.0.6.tgz
 ```
 
-For a local install, [download the .tgz](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.2/dsh-claude-suite-1.0.2.tgz) to the same directory and run `npm install ./dsh-claude-suite-1.0.2.tgz`. Find the SHA-256 checksum in `RELEASE.txt` on the [release page](https://github.com/YUA-Tech/dsh-claude-suite/releases/tag/install-1.0.2).
+For a local install, [download the .tgz](https://github.com/YUA-Tech/dsh-claude-suite/releases/download/install-1.0.6/dsh-claude-suite-1.0.6.tgz) to the same directory and run `npm install ./dsh-claude-suite-1.0.6.tgz`. Find the SHA-256 checksum in `RELEASE.txt` on the [release page](https://github.com/YUA-Tech/dsh-claude-suite/releases/tag/install-1.0.6).
 
 To install with an AI assistant that can access local files and run commands, drag in the downloaded `.tgz` and paste the prompt below.
 

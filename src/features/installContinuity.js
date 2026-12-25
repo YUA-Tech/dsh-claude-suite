@@ -46,7 +46,7 @@ export default function initInstallContinuity(cseModule) {
       pressure = 0,
       lastHeadingAt = 0;
     const now = () => env.performance.now();
-    const limited = () => cse.motion.pressure() > 0 || pressure > 0;
+    const limited = () => (cse.load?.() ?? cse.motion.pressure()) > 0 || pressure > 0;
     function stop(el) {
       const job = playing.get(el);
       if (job) {
@@ -821,7 +821,7 @@ export default function initInstallContinuity(cseModule) {
         cse,
       );
       bindBeforeMatchExpand({ doc, scope: primaryScope });
-      bindProcessMotion(doc, primaryScope, studio);
+      bindProcessMotion(doc, primaryScope, studio, cse);
     }
     function configure() {
       ensurePrimaryIcons();
@@ -883,11 +883,14 @@ export default function initInstallContinuity(cseModule) {
             cseModule.MUTATION_CHILD | cseModule.MUTATION_ATTR,
           ),
         );
+        const updateLoad = () => fadeCtrl?.setFrameLoad(stream?.frameLoad?.() ?? pressure);
+        if (cse.onMode) local.own(cse.onMode(updateLoad));
+        updateLoad();
         if (stream?.subscribe)
           local.own(
             stream.subscribe((e) => {
               pressure = e.backpressure || 0;
-              fadeCtrl?.setFrameLoad(pressure);
+              updateLoad();
               syncFadeObserver();
             }),
           );

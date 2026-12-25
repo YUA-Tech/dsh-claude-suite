@@ -254,11 +254,23 @@ export function capsuleRef() {
 export function installSwitchDrag(services) {
   const win = services?.env || globalThis;
   const doc = win?.document;
+  const {frames, style} = services?.cse ?? {};
+  const clock = frames?.switches;
   if (!doc?.addEventListener || !win?.addEventListener) return () => {};
 
   let active = null;
   let committing = false;
   let suppressEntry = null;
+  // A pointer can remain held for much longer than a click debounce after
+  // Escape. Keep only a weak reference until release or the next gesture.
+  let cancelled;
+  const blockCancelled = event => {
+    if (!cancelled || !event.detail) return;
+    const el = event.target?.closest?.(SWITCH_SEL);
+    if (!cancelled.delete(el)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
 
   const clearSuppress = () => {
     if (!suppressEntry) return;
@@ -269,7 +281,7 @@ export function installSwitchDrag(services) {
   const suppressNextClick = (targetEl) => {
     clearSuppress();
     const handler = (clickEvent) => {
-      if (committing) return;
+      if (committing || clickEvent.detail === 0) return;
       clickEvent.preventDefault();
       clickEvent.stopPropagation();
       clearSuppress();
@@ -385,19 +397,18 @@ export function installSwitchDrag(services) {
 
   const onPointerDown = (downEvent) => {
     if (downEvent.button !== 0 || downEvent.isPrimary === false || active) return;
+    if (cancelled) cancelled = null;
+    clearSuppress();
     const usageTabs = downEvent.target?.closest?.(USAGE_TABS_SEL);
     if (usageTabs) return startUsageTabsDrag(downEvent, usageTabs);
     const switchEl = downEvent.target?.closest?.(SWITCH_SEL);
     if (!switchEl || switchEl.disabled || switchEl.getAttribute("aria-disabled") === "true") return;
     const initialOn = switchEl.getAttribute("aria-checked") === "true";
-    const rect = typeof switchEl.getBoundingClientRect === "function" ? switchEl.getBoundingClientRect() : null;
-    const isOwn = !!switchEl.classList?.contains?.("csp-switch");
-    const hostThumb = isOwn ? null : switchEl.querySelector?.('[class*="_thumb"]');
-    const thumbRect = typeof hostThumb?.getBoundingClientRect === "function" ? hostThumb.getBoundingClientRect() : null;
-    const trackWidth = rect?.width > 0 ? rect.width : 38;
-    const travel = hostThumb && thumbRect?.width > 0
-      ? Math.max(10, trackWidth - thumbRect.width - 4)
-      : Math.max(11, trackWidth - 24.5);
+    // CSS uses a 16px path in both switch sizes. Measure the rendered scale
+    // once, never the thumb (its press transform may already be active).
+    const width = switchEl.offsetWidth;
+    const scale = width && switchEl.getBoundingClientRect().width / width || 1;
+    const travel = 16;
     const drag = {
       el: switchEl,
       pointerId: downEvent.pointerId,
@@ -408,6 +419,22 @@ export function installSwitchDrag(services) {
       travel,
       rtl: win.getComputedStyle?.(switchEl)?.direction === "rtl",
       moved: false,
+    };
+    // Resolve intent on every input, but only paint the latest preview per frame.
+    const paint = () => {
+      drag.frame = 0;
+      if (active !== drag) return;
+      const x = Number(drag.x.toFixed(2)) + "px";
+      const progress = drag.progress.toFixed(3);
+      if (style) {
+        style.property(switchEl, "--sw-x", x);
+        style.property(switchEl, "--sw-p", progress);
+        style.attribute(switchEl, "data-sw-preview", drag.preview);
+      } else {
+        switchEl.style.setProperty("--sw-x", x);
+        switchEl.style.setProperty("--sw-p", progress);
+        switchEl.setAttribute("data-sw-preview", String(drag.preview));
+      }
     };
     switchEl.setAttribute("data-sw-press", "1");
 
@@ -425,15 +452,21 @@ export function installSwitchDrag(services) {
       active = null;
       toggleListeners("removeEventListener");
       try { if (switchEl.hasPointerCapture?.(drag.pointerId)) switchEl.releasePointerCapture(drag.pointerId); } catch {}
+      if (drag.frame) clock.cancelAnimationFrame(drag.frame);
       switchEl.removeAttribute("data-sw-press");
       switchEl.removeAttribute("data-sw-drag");
       switchEl.removeAttribute("data-sw-preview");
       switchEl.style.removeProperty("--sw-x");
-      switchEl.style.removeProperty("--sw-dx");
       switchEl.style.removeProperty("--sw-p");
+      if (!commit) {
+        cancelled = new WeakSet([switchEl]);
+        return;
+      }
       if (!drag.moved) return;
       suppressNextClick(switchEl);
-      if (commit && drag.preview !== drag.initialOn) {
+      if (!switchEl.disabled && switchEl.isConnected !== false &&
+          switchEl.getAttribute("aria-disabled") !== "true" &&
+          drag.preview !== (switchEl.getAttribute("aria-checked") === "true")) {
         committing = true;
         try { switchEl.click?.(); } finally { committing = false; }
       }
@@ -441,11 +474,11 @@ export function installSwitchDrag(services) {
 
     const onPointerMove = (moveEvent) => {
       if (moveEvent.pointerId !== drag.pointerId) return;
-      const rawDelta = (moveEvent.clientX - drag.startX) * (drag.rtl ? -1 : 1);
-      const deltaY = moveEvent.clientY - drag.startY;
+      const rawDelta = (moveEvent.clientX - drag.startX) * (drag.rtl ? -1 : 1) / scale;
+      const deltaY = (moveEvent.clientY - drag.startY) / scale;
       if (!drag.moved) {
-        if (Math.abs(rawDelta) < 3) return;
         if (Math.abs(deltaY) > Math.abs(rawDelta) * 1.4 && Math.abs(deltaY) > 6) return finish(false);
+        if (Math.abs(rawDelta) < 3) return;
         drag.moved = true;
         switchEl.setAttribute("data-sw-drag", "1");
         try { switchEl.setPointerCapture?.(drag.pointerId); } catch {}
@@ -453,16 +486,19 @@ export function installSwitchDrag(services) {
       moveEvent.preventDefault?.();
       const basePos = drag.initialOn ? drag.travel : 0;
       const rawPos = basePos + rawDelta;
-      const clampedX = rubberBand(rawPos, 0, drag.travel, 2.5);
-      const deltaX = clampedX - basePos;
+      const clampedX = rubberBand(rawPos, 0, drag.travel, 1);
       const progress = Math.max(0, Math.min(1, rawPos / drag.travel));
-      drag.preview = progress >= 0.5;
-      switchEl.style.setProperty("--sw-x", clampedX.toFixed(2).replace(/\.00$/, "") + "px");
-      switchEl.style.setProperty("--sw-dx", deltaX.toFixed(2).replace(/\.00$/, "") + "px");
-      switchEl.style.setProperty("--sw-p", progress.toFixed(3));
-      switchEl.setAttribute("data-sw-preview", drag.preview ? "true" : "false");
+      // A narrow dead band prevents chatter when the pointer rests at centre.
+      drag.preview = progress >= (drag.preview ? .45 : .55);
+      drag.x = clampedX;
+      drag.progress = progress;
+      if (!drag.frame && !(drag.frame = clock?.requestAnimationFrame(paint))) paint();
     };
-    const onPointerUp = (upEvent) => upEvent.pointerId === drag.pointerId && finish(true);
+    const onPointerUp = (upEvent) => {
+      if (upEvent.pointerId !== drag.pointerId) return;
+      if (drag.moved && Number.isFinite(upEvent.clientX)) onPointerMove(upEvent);
+      finish(true);
+    };
     const onPointerCancel = (cancelEvent) =>
       (cancelEvent?.pointerId == null || cancelEvent.pointerId === drag.pointerId) && finish(false);
     const onKeyDown = (keyEvent) => {
@@ -477,10 +513,15 @@ export function installSwitchDrag(services) {
     toggleListeners("addEventListener");
   };
 
+  const hide = () => { if (doc.hidden) active?.cancel() };
+  doc.addEventListener("visibilitychange", hide);
+  doc.addEventListener("click", blockCancelled, true);
   doc.addEventListener("pointerdown", onPointerDown);
   return () => {
+    doc.removeEventListener("visibilitychange", hide);
+    doc.removeEventListener("click", blockCancelled, true);
     doc.removeEventListener("pointerdown", onPointerDown);
-    clearSuppress();
     active?.cancel();
+    clearSuppress();
   };
 }

@@ -22,6 +22,7 @@
 export function bindRailHoverPeek({
   nav,
   env,
+  clock = env,
   active,
   isOpen,
   onOpen,
@@ -55,7 +56,7 @@ export function bindRailHoverPeek({
       closeTimer = 0;
     }
     if (attachFrame) {
-      env?.cancelAnimationFrame?.(attachFrame);
+      clock?.cancelAnimationFrame?.(attachFrame);
       attachFrame = 0;
     }
   };
@@ -119,8 +120,8 @@ export function bindRailHoverPeek({
       hoverOwned = true;
       onOpen();
       attachPopover();
-      if (!popoverEl && typeof env?.requestAnimationFrame === "function") {
-        attachFrame = env.requestAnimationFrame(() => {
+      if (!popoverEl && typeof clock?.requestAnimationFrame === "function") {
+        attachFrame = clock.requestAnimationFrame(() => {
           attachFrame = 0;
           if (hoverOwned) attachPopover();
         });

@@ -129,7 +129,9 @@
 - 带指针 proximity 的 scramble / text pressure（React Bits/ScrambledText）：我们没有交互授权去监听 pointer；现有 DSH 工作区以阅读为主。
 - 永远运行的 shimmer：会让 100% 时间的组件都动，抢走流式文字的注意力；这里只保留一次 slow pass。
 
-## 4. 对照验证与预算影响
+## 4. 历史对照验证与预算影响
+
+第 4 至 6 节中的体积和测试数字记录当时的实验。当前限额见[构建预算](BUILD.md)，发布基线见[测试说明](TESTS.md)。
 
 - 新增 3 项回归测试（stream-fade 的 `revealBeat` + 集成，cse 的 multi-grapheme ink stagger，continuous-experience 的 placeholder gating；另更新预算注释）。
 - stream family（streamFade+streamGraphemes+createStreamIndex）20,565 → 20,954 B（上限 20,600 → 21,400，理由见测试注释）。
@@ -163,5 +165,6 @@
 
 ## 7. 后续追加：流式槽位节拍（`streamPacing`）与阅读保护（`travelBudget`）
 
+- **1.0.6 节拍计算**。`src/engine/streamTiming.js` 提供 advance 和 scanFence。追加文本从上次扫描末尾继续查找换行，同时保留未完成行的起点，以便识别跨数据块的结束围栏。宿主修正已有文本时重新初始化状态。字符淡入和跟随弹簧参数保持不变。
 - **`src/engine/streamPacing.js`（`assistant-step` 槽位契约）**：包装宿主 `conversation.chat.node` 插槽中的唯一 `assistant-step` 组件（校验注册方为 `dsh-client-ui-chat` 或 `dsh-client-ui-conversation`），仅对运行中且严格前缀增长的文本/思考后缀做帧级字素节拍释放（`Intl.Segmenter`）。遇到非前缀改写、终态、围栏代码块（`scanFence`）或积压超过 2048 字符时立即整批放行；行节点通过 `[data-chat-node-key]` 绑定并在离屏时降频到 100 ms，停用或隐藏标签页时同步清空并恢复原组件引用。
 - **`src/engine/followMotion.js`（`travelBudget` 与 `listenForReading`）**：`travelBudget(distance, viewport, elapsed, previousRate)` 根据视口高度限定巡航速率并按匀减速公式预留刹车距离，防止突发长文本把跟随滚动弹过头；`listenForReading()` 在捕获阶段监听向上滚轮及 `ArrowUp`/`PageUp`/`Home` 键，先跳过内部仍有滚动余量的嵌套面板，再于浏览器首帧滚动前立即让出控制权。

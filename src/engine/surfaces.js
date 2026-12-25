@@ -18,12 +18,7 @@ export function bindSurfaceSheets(style, doc, bus, mutation) {
   if (!rules?.length) return () => {};
   const groups = [];
   function add(rule, attribute, selector) {
-    if (
-      (rule?.media?.mediaText !== "all" && rule?.media?.mediaText !== "not all") ||
-      !rule.cssRules?.[0]?.selectorText?.includes(attribute)
-    )
-      return;
-    groups.push({ rule, attribute, selector, owner: null });
+    groups.push({rule,attribute,selector,owner:null,original:rule.media.mediaText});
   }
   // Check the panel-surface anchor BEFORE data-shortcut-modal: panels-chrome.css
   // lists [data-shortcut-modal="settings"] inside its :where(...) panel selector,
@@ -31,8 +26,8 @@ export function bindSurfaceSheets(style, doc, bus, mutation) {
   // settings-only and left it disabled on plugins, tasks, files, and dialogs.
   for (let index = 0; index < rules.length; index++) {
     const mediaText = rules[index].media?.mediaText;
-    const firstSel = rules[index].cssRules?.[0]?.selectorText;
     if (mediaText !== "all" && mediaText !== "not all") continue;
+    const firstSel = rules[index].cssRules?.[0]?.selectorText;
     if (firstSel?.includes("data-claude-panel-surface")) {
       add(
         rules[index],
@@ -85,7 +80,8 @@ export function bindSurfaceSheets(style, doc, bus, mutation) {
     } else {
       if (record.removedNodes.length) {
         for (const g of groups) {
-          if (g.owner && !g.owner.isConnected && !pending.has(g)) {
+          if (g.owner && !pending.has(g) && (!g.owner.isConnected ||
+              (g.owner.hasAttribute?.("data-rightbar-col") && !g.owner.matches(g.selector)))) {
             pending.set(g,null);
             changed = true;
           }
@@ -99,10 +95,12 @@ export function bindSurfaceSheets(style, doc, bus, mutation) {
         for (const node of record.addedNodes) {
           if (node.nodeType !== 1) continue;
           // One combined lookup on the common negative path.
-          if (!node.matches(selector) && !(node.firstElementChild && node.querySelector(selector))) continue;
+          const first = node.matches(selector) ? node :
+            node.firstElementChild && node.querySelector(selector);
+          if (!first) continue;
           for (const g of groups) {
             if (g.owner && !pending.has(g)) continue;
-            const candidate = node.matches(g.selector) ? node :
+            const candidate = first.matches(g.selector) ? first :
               node.firstElementChild && node.querySelector(g.selector);
             if (candidate) {
               pending.set(g,candidate);
@@ -118,7 +116,11 @@ export function bindSurfaceSheets(style, doc, bus, mutation) {
   const release = bus.subscribe(relevant,sync,mutation.MUTATION_ATTR | mutation.MUTATION_CHILD);
   return () => {
     pending.clear();
-    for (const g of groups) g.owner = null;
     release();
+    for (const g of groups) {
+      if (g.rule.media.mediaText === (g.owner ? "all" : "not all") &&
+          g.rule.media.mediaText !== g.original) g.rule.media.mediaText = g.original;
+      g.owner = null;
+    }
   };
 }

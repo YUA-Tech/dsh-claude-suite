@@ -1,3 +1,4 @@
+import {poolLiterals} from "./literals.mjs";
 import {privateBindings} from "./privateBindings.mjs";
 import { writeBuildManifest } from "./buildManifest.mjs";
 import { expandRanges } from "../../src/engine/fontRanges.js";
@@ -192,11 +193,12 @@ let lazyChunk = { route: "", stableRoute: "", file: "" };
 // must keep their original spellings across independent builds.
 async function finalizeScript(result) {
   const {code} = await minify(result.outputFiles[0].text, {
-    ecma: 2022, compress: {passes: 2}, mangle: true, format: {comments: /GreenSock/},
+    ecma: 2022, compress: {passes: 3}, mangle: true, format: {comments: /GreenSock/},
   });
   if (!code) throw Error("Empty linked client");
-  new vm.Script(code);
-  return {text: code, contents: Buffer.from(code)};
+  const packed = poolLiterals(code);
+  new vm.Script(packed);
+  return {text: packed, contents: Buffer.from(packed)};
 }
 async function compileChunk() {
   const result = await build({

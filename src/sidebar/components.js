@@ -271,12 +271,13 @@ export default function initComponents(
         infoAnimationRef = React.useRef(null),
         infoBoundsRef = React.useRef(null),
         infoPendingRef = React.useRef(false),
+        clock = cse?.frames?.sidebar ?? env,
         nextFrame = (e) => {
-          if (typeof env.requestAnimationFrame != "function") {
+          if (typeof clock.requestAnimationFrame != "function") {
             e();
             return;
           }
-          const frameId = env.requestAnimationFrame(() => {
+          const frameId = clock.requestAnimationFrame(() => {
             pendingFramesRef.current.delete(frameId);
             mountedRef.current && e();
           });
@@ -684,6 +685,7 @@ export default function initComponents(
           bindRailHoverPeek({
             nav: sidebarRef.current,
             env,
+            clock,
             active: railOnly,
             isOpen: () => previewOpenRef.current,
             onOpen: () => {

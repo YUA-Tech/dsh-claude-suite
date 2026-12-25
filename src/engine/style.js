@@ -1,4 +1,5 @@
 const NON_GEOMETRIC_ATTRS = new Set([
+  "data-sw-preview",
   "data-claude-tail",
   "data-claude-scroll-follow",
   "data-claude-stream-phase",
@@ -63,7 +64,7 @@ export default function initStyle() {
         ? (skipped++, !1)
         : (el.style.setProperty(name, serialized, priority),
           writes++,
-          invalidate && invalidate(),
+          invalidate && name !== "--sw-x" && name !== "--sw-p" && invalidate(),
           !0);
     }
     function reset() {

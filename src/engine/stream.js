@@ -1,3 +1,4 @@
+import { createChatBinding } from "./chatBinding.js";
 import { travelBudget, listenForReading } from "./followMotion.js";
 import { paneTail } from "./paneTail.js";
 export default function initStream(commonModule, cseModule, selectorsModule) {
@@ -74,8 +75,8 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
       Te = new Map(),
       $e = new Map(),
       et = new WeakSet(),
-      Qe = new WeakMap(),
-      de = new WeakMap(),
+      scrollerCache = new WeakMap(),
+      followPoints = new WeakMap(),
       ne = new WeakMap(),
       $ = new WeakMap(),
       ze = new WeakMap(),
@@ -84,6 +85,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
       pinnedHeight = new WeakMap(),
       at = new Set(),
       subscribers = new Set();
+    let nativeChat;
     let Ke = typeof d == "function" ? d : () => {},
       Pe = typeof A == "function" ? A : () => {},
       se = null,
@@ -312,7 +314,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
         const ve = et.has(P);
         return (S(P), !ve && et.has(P) ? (metrics.nativeReveals++, !0) : !1);
       }
-      return (metrics.nativeReveals++, La(), !0);
+      return (metrics.nativeReveals++, refreshAll(), !0);
     }
     function ce(P = !1, ve = F, Je = !1) {
       if (
@@ -326,7 +328,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
       }
     }
     const pageHidden = () => document?.hidden || document?.visibilityState === "hidden";
-    function Ae(P, ve) {
+    function canFollow(P, ve) {
       return (
         !disposed &&
         !pageHidden() &&
@@ -334,23 +336,23 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
         P.isConnected &&
         P.matches(s) &&
         !P.closest(K) &&
-        be(P, ve)
+        belongsToPane(P, ve)
       );
     }
-    function Ge(P, ve) {
+    function contentOwner(P, ve) {
       return ve.closest?.(a) || P;
     }
-    function pt(P) {
+    function validFollow(P) {
       const { scope, scroller, owner, session } = P;
       return (
-        Ae(scope, scroller) &&
+        canFollow(scope, scroller) &&
         owner.isConnected &&
         owner.getAttribute(v) === session &&
         (owner === scope || owner.contains(scroller))
       );
     }
     function Q(P, ve) {
-      if (!Ae(ve, P) || document.getSelection?.()?.isCollapsed === false) return;
+      if (!canFollow(ve, P) || document.getSelection?.()?.isCollapsed === false) return;
       reading.delete(ve);
       if ((ce(), (R ? R.motionScale() : 1) === 0 || !cse.enabled())) {
         const Vt = Math.max(0, (P.scrollHeight || 0) - (P.clientHeight || 0));
@@ -362,7 +364,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
         return;
       }
       const je = cse.resources.scope(),
-        wt = Ge(ve, P),
+        wt = contentOwner(ve, P),
         dt = {
           frame: 0,
           scroller: P,
@@ -381,7 +383,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
       const aa = () => streamGuard.run(() => ce(!0, dt)),
         fa = () =>
           streamGuard.run(() => {
-            (!cse.enabled() || !pt(dt)) && ce(!1, dt);
+            (!cse.enabled() || !validFollow(dt)) && ce(!1, dt);
           });
       (je.listen(P, "pointerdown", aa, {
           passive: !0,
@@ -410,7 +412,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
             ((dt.frame = cse.schedulePipeline(
               () =>
                 streamGuard.run(() => {
-                  if (F !== dt || !cse.enabled() || !pt(dt) || document.getSelection?.()?.isCollapsed === false) return null;
+                  if (F !== dt || !cse.enabled() || !validFollow(dt) || document.getSelection?.()?.isCollapsed === false) return null;
                   const Vt = cse.geometry?.scroll ? cse.geometry.scroll(P) : null,
                     top = Math.max(0, Vt ? Vt.top : P.scrollTop || 0),
                     clientHeight = Math.max(
@@ -523,7 +525,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
               (Vt) =>
                 streamGuard.run(() => {
                   if (F === dt) {
-                    if (((dt.frame = 0), !Vt || !cse.enabled() || !pt(dt))) {
+                    if (((dt.frame = 0), !Vt || !cse.enabled() || !validFollow(dt))) {
                       ce(!1, dt);
                       return;
                     }
@@ -548,18 +550,18 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
         });
       Tn();
     }
-    function be(P, ve) {
+    function belongsToPane(P, ve) {
       return (
         ve?.isConnected &&
         ve.matches?.(h) &&
         (ve === P || ve.closest?.(b) === P)
       );
     }
-    function We(P) {
-      const ve = Qe.get(P);
+    function resolveScroller(P) {
+      const ve = scrollerCache.get(P);
       if (
         ve &&
-        be(P, ve.scroller) &&
+        belongsToPane(P, ve.scroller) &&
         ve.owner.isConnected &&
         (ve.owner === P || ve.owner.contains(ve.scroller))
       ) {
@@ -569,25 +571,25 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
             ((ve.session = attribute),
             pinnedHeight.delete(P),
             Z?.resetScrollFollow?.(ve.scroller),
-            de.delete(P),
+            followPoints.delete(P),
             C === P && (C = null),
             Oe === P && Fe()),
           ve.scroller
         );
       }
-      ve && (Qe.delete(P), de.delete(P), pinnedHeight.delete(P));
+      ve && (scrollerCache.delete(P), followPoints.delete(P), pinnedHeight.delete(P));
       let Je = P.matches?.(h) ? P : P.querySelector?.(h) || null;
-      if (Je && !be(P, Je)) {
+      if (Je && !belongsToPane(P, Je)) {
         Je = null;
         for (const je of P.querySelectorAll(h))
-          if (be(P, je)) {
+          if (belongsToPane(P, je)) {
             Je = je;
             break;
           }
       }
       if (Je) {
-        const je = Ge(P, Je);
-        Qe.set(P, {
+        const je = contentOwner(P, Je);
+        scrollerCache.set(P, {
           scroller: Je,
           owner: je,
           session: je.getAttribute(v),
@@ -595,8 +597,8 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
       }
       return Je;
     }
-    function st(P, ve) {
-      const Je = de.get(P);
+    function followPoint(P, ve) {
+      const Je = followPoints.get(P);
       if (Je) return Je;
       const je = (xa) =>
           cse.geometry?.rect
@@ -613,15 +615,15 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           x: fa,
           y: ha,
         };
-      return (de.set(P, Xt), Xt);
+      return (followPoints.set(P, Xt), Xt);
     }
-    function vt() {
+    function invalidatePoints() {
       seSize = null;
-      for (const P of phases.keys()) de.delete(P);
+      for (const P of phases.keys()) followPoints.delete(P);
     }
     function _t(P = null, ve = null, prefetched = null) {
       if (
-        (F && (!cse.enabled() || !pt(F)) && ce(),
+        (F && (!cse.enabled() || !validFollow(F)) && ce(),
         disposed ||
           !cse.enabled() ||
           pageHidden() ||
@@ -637,7 +639,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
         je = null;
       for (const [kt, ha] of phases) {
         if (ha !== "live" || !kt.isConnected || kt.closest(K)) continue;
-        const Xt = We(kt);
+        const Xt = resolveScroller(kt);
         if (!Xt) {
           pe(kt);
           continue;
@@ -657,7 +659,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           growth = xa?.height - pinnedHeight.get(kt);
         if (hold && xa) {
           const top = xa.top ?? Xt.scrollTop;
-          if (hold.pane === Xt && hold.session === Ge(kt,Xt).getAttribute(v) &&
+          if (hold.pane === Xt && hold.session === contentOwner(kt,Xt).getAttribute(v) &&
               !xa.userDetached && (xa.remaining > 24 || (top <= hold.top && nowMs() < hold.until))) {
             if (xa.remaining > 140 && !kt.querySelector?.(r)) { Je = kt; je = Xt }
             ee(kt, "detached");
@@ -682,7 +684,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
         ((C = null), Fe());
         return;
       }
-      const wt = st(Je, je);
+      const wt = followPoint(Je, je);
       if (!wt) {
         Fe();
         return;
@@ -703,8 +705,8 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           button.append(labelSpan, Xt),
           button.addEventListener("click", () =>
             streamGuard.run(() => {
-              if (se !== button || !Ae(Oe, ke)) return;
-              if (Ge(Oe, ke).getAttribute(v) !== i) {
+              if (se !== button || !canFollow(Oe, ke)) return;
+              if (contentOwner(Oe, ke).getAttribute(v) !== i) {
                 Fe();
                 return;
               }
@@ -719,7 +721,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
         se.lastElementChild &&
           se.lastElementChild.textContent !== dt &&
           (se.lastElementChild.textContent = dt);
-      ((ke = je), (Oe = Je), (i = Ge(Je, je).getAttribute(v)));
+      ((ke = je), (Oe = Je), (i = contentOwner(Je, je).getAttribute(v)));
       let aa = wt.x,
         fa = wt.y;
       if (Z?.avoidRegions) {
@@ -749,11 +751,11 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
       (cse.style.property(se, "left", `${aa}px`),
         cse.style.property(se, "top", `${fa}px`));
     }
-    function Be(P) {
+    function cancelSettle(P) {
       const ve = Te.get(P);
       ve !== void 0 && (env.clearTimeout(ve), Te.delete(P));
     }
-    function St(P, ve) {
+    function setPhase(P, ve) {
       if (ve !== "live" && T.has(P)) tailResize?.unobserve(T.get(P));
       if (
         (ve !== "live" && (F?.scope === P && ce(), C === P && (C = null)),
@@ -767,7 +769,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           ($.set(P, "live"), cse.style.attribute(P, STREAM_PHASE_ATTR, "live"));
       } else oe(P);
     }
-    function Mt(P, ve, Je) {
+    function markTail(P, ve, Je) {
       const attribute = ve.getAttribute(TAIL_ATTR),
         wt = ne.get(ve);
       return attribute !== null && attribute !== wt
@@ -777,14 +779,14 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           cse.style.attribute(ve, TAIL_ATTR, Je),
           !0);
     }
-    function zt(P) {
-      (Be(P),
+    function releasePane(P) {
+      (cancelSettle(P),
         F?.scope === P && ce(!1),
         Oe === P && Fe(),
-        de.delete(P),
-        Qe.delete(P));
+        followPoints.delete(P),
+        scrollerCache.delete(P));
       const ve = T.get(P);
-      (ve && (tt(ve), k(ve), T.delete(P)), St(P, "idle"));
+      (ve && (tt(ve), k(ve), T.delete(P)), setPhase(P, "idle"));
     }
     function Ee() {
       ce(!1);
@@ -793,44 +795,48 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
       for (const P of $e.keys()) tt(P);
       for (const P of T.values()) k(P);
       T.clear();
-      for (const P of phases.keys()) (de.delete(P), Qe.delete(P), oe(P));
+      for (const P of phases.keys()) (followPoints.delete(P), scrollerCache.delete(P), oe(P));
       (phases.clear(), (C = null), Fe(), publishState());
     }
-    function yt(P) {
+    function readPane(P) {
       if (!P?.isConnected || P.closest(K)) return;
       // One scope-local snapshot. Hidden rows and nested panes cannot
       // supply the last response, last user or running state for this pane.
       let running = P.matches(z);
       if (!running) {
-        const marker = P.querySelector(z);
-        if (marker) running = marker.closest(b) === P ||
-          Array.from(P.querySelectorAll(z)).some(node => node.closest(b) === P);
+        const marker = nativeChat ? nativeChat.marker(P,z) : P.querySelector(z);
+        if (marker) {
+          running = marker.closest(b) === P;
+          if (!running) for (const node of P.querySelectorAll(z))
+            if (node.closest(b) === P) { running = true; break; }
+        }
       }
-      const {last,user} = paneTail(P,Y,b);
+      const scroller = nativeChat && resolveScroller(P);
+      const {last,user} = nativeChat?.read(P,scroller && contentOwner(P,scroller)) ?? paneTail(P,Y,b);
       if (running || last || user) return {last, user, running};
     }
-    function Tt(P, ve, Je) {
-      Be(P);
+    function settlePane(P, ve, Je) {
+      cancelSettle(P);
       const je = R ? R.motionScale() : 1;
       if (je === 0) {
-        (St(P, "idle"), Je && Mt(P, ve, "done"));
+        (setPhase(P, "idle"), Je && markTail(P, ve, "done"));
         return;
       }
-      (St(P, "settling"), Je && Mt(P, ve, "settling"));
+      (setPhase(P, "settling"), Je && markTail(P, ve, "settling"));
       const wt = Math.max(80, Math.round(STREAM_SETTLE_MS * Math.min(1.5, je))),
         timerId = env.setTimeout(() => {
           if ((Te.delete(P), disposed || phases.get(P) !== "settling")) return;
-          (St(P, "idle"),
+          (setPhase(P, "idle"),
             T.get(P) === ve &&
               ve.isConnected &&
               c().replySpark !== !1 &&
-              Mt(P, ve, "done"),
+              markTail(P, ve, "done"),
             metrics.settleCompleted++,
             publishState());
         }, wt);
       Te.set(P, timerId);
     }
-    function qt(P, ve, Je) {
+    function applyPane(P, ve, Je) {
       const je = T.get(P),
         wt = phases.get(P) || "idle",
         dt = ve?.last || null;
@@ -840,99 +846,97 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           "data-cs-steering",
           !!ve.user.querySelector?.('[class*="steering-batch"]'),
         );
-      if ((je && je !== dt && (Be(P), k(je)), !ve)) {
-        (Be(P), T.delete(P), St(P, "idle"));
+      if (je && je !== dt) { cancelSettle(P); k(je); T.delete(P); }
+      if (!ve) {
+        (cancelSettle(P), T.delete(P), setPhase(P, "idle"));
         return;
       }
       if (ve.running) {
-        (Be(P),
-          St(P, "live"),
+        (cancelSettle(P),
+          setPhase(P, "live"),
           dt
-            ? (S(dt), Je ? Mt(P, dt, "live") : (k(dt,true), T.set(P, dt)))
+            ? (S(dt), Je ? markTail(P, dt, "live") : (k(dt,true), T.set(P, dt)))
             : T.delete(P));
         if (dt && T.get(P) === dt && (je !== dt || wt !== "live")) tailResize?.observe(dt);
         return;
       }
       if (!dt) {
-        (Be(P), T.delete(P), St(P, "idle"));
+        (cancelSettle(P), T.delete(P), setPhase(P, "idle"));
         return;
       }
       if (
         ve.user &&
         dt.compareDocumentPosition(ve.user) & env.Node.DOCUMENT_POSITION_FOLLOWING
       ) {
-        (Be(P), St(P, "idle"), Je ? Mt(P, dt, "wait") : (k(dt), T.set(P, dt)));
+        (cancelSettle(P), setPhase(P, "idle"), Je ? markTail(P, dt, "wait") : (k(dt), T.set(P, dt)));
         return;
       }
       if (wt === "live") {
-        Tt(P, dt, Je);
+        settlePane(P, dt, Je);
         return;
       }
       if (wt === "settling" && je === dt) {
         Je || k(dt);
         return;
       }
-      (Be(P), St(P, "idle"), Je ? Mt(P, dt, "done") : (k(dt), T.set(P, dt)));
+      (cancelSettle(P), setPhase(P, "idle"), Je ? markTail(P, dt, "done") : (k(dt), T.set(P, dt)));
     }
-    function Ta() {
-      const snapshots = new Map();
-      for (const pane of document.querySelectorAll(s)) {
-        const snapshot = yt(pane);
-        if (snapshot) snapshots.set(pane, snapshot);
-      }
-      return snapshots;
-    }
-    function Ma() {
-      if (((w = 0), disposed || suspended)) return;
-      ((we = nowMs()), metrics.flushes++, sampleLoad(0, 0));
-      const P = n,
-        ve = P ? null : [...at];
-      if (((n = !1), at.clear(), !cse.enabled())) {
-        (Ee(), Ke());
+    function flushPanes() {
+      w = 0;
+      if (disposed || suspended) return;
+      we = nowMs();
+      metrics.flushes++;
+      sampleLoad(0,0);
+      const dirty = n ? null : [...at];
+      n = false;
+      at.clear();
+      if (!cse.enabled()) {
+        Ee();
+        Ke();
         return;
       }
-      const Je = c().replySpark !== !1,
-        fullScan = P || ve.some((je) => !je.isConnected || !je.matches(s)),
-        je = fullScan ? Ta() : null,
-        snapshots = je ? null : ve.map((scope) => [scope, yt(scope)]);
-      let prefetched = null;
-      // Measure clean DOM before attribute mutations trigger style invalidation.
-      if (Z?.scrollState && !pageHidden()) {
-        const checkLive = (scope, snap) => {
-          if (!snap?.running || !scope?.isConnected || scope.closest(K)) return;
-          const scroller = We(scope);
-          if (!scroller || (F && F.scroller === scroller)) return;
-          st(scope, scroller);
-          prefetched ??= new Map();
-          prefetched.has(scroller) || prefetched.set(scroller, Z.scrollState(scroller));
-        };
-        if (je) for (const [scope, snap] of je) checkLive(scope, snap);
-        else for (const [scope, snap] of snapshots) checkLive(scope, snap);
-        for (const [scope, ha] of phases)
-          ha === "live" && checkLive(scope, { running: !0 });
+      nativeChat?.prune();
+      const spark = c().replySpark !== false;
+      const full = !dirty || dirty.some(pane => !pane.isConnected || !pane.matches(s));
+      const snapshots = new Map();
+      for (const pane of full ? document.querySelectorAll(s) : dirty) {
+        const snapshot = readPane(pane);
+        if (snapshot || !full) snapshots.set(pane,snapshot);
       }
-      if (je) {
-        for (const dt of [...T.keys()])
-          je.has(dt)
-            ? je.get(dt).last !== T.get(dt) &&
-              (Be(dt), k(T.get(dt)), T.delete(dt))
-            : zt(dt);
-        for (const dt of [...phases.keys()]) je.has(dt) || zt(dt);
-        for (const [dt, aa] of je) qt(dt, aa, Je);
-      } else for (const [scope, snap] of snapshots) qt(scope, snap, Je);
-      (_t(null, null, prefetched), publishState());
+      // Read geometry before writes. Updated panes supersede the old phase,
+      // including an empty snapshot when the last response disappeared.
+      let prefetched = null;
+      if (Z?.scrollState && !pageHidden()) {
+        const measure = pane => {
+          const scroller = resolveScroller(pane);
+          if (!scroller || F?.scroller === scroller || prefetched?.has(scroller)) return;
+          followPoint(pane,scroller);
+          (prefetched ??= new Map()).set(scroller,Z.scrollState(scroller));
+        };
+        for (const [pane,snapshot] of snapshots) if (snapshot?.running) measure(pane);
+        if (!full) for (const [pane,phase] of phases)
+          if (phase === "live" && !snapshots.has(pane) && pane.isConnected && !pane.closest(K))
+            measure(pane);
+      }
+      if (full) {
+        for (const pane of T.keys()) if (!snapshots.has(pane)) releasePane(pane);
+        for (const pane of phases.keys()) if (!snapshots.has(pane)) releasePane(pane);
+      }
+      for (const [pane,snapshot] of snapshots) applyPane(pane,snapshot,spark);
+      _t(null,null,prefetched);
+      publishState();
     }
-    function Ea(P = !1) {
+    function scheduleRefresh(P = !1) {
       if (disposed) return;
-      if (!w) w = cse.schedule(() => streamGuard.run(Ma), P ? "low" : "mixed");
+      if (!w) w = cse.schedule(() => streamGuard.run(flushPanes), P ? "low" : "mixed");
       else if (!P && cse.promote?.(w)) metrics.promotedRefreshes++;
     }
-    function La() {
-      if (!disposed && !suspended) { n = true; at.clear(); Ea(false); }
+    function refreshAll() {
+      if (!disposed && !suspended) { n = true; at.clear(); scheduleRefresh(false); }
     }
-    function sn(P) {
+    function onMutations(P) {
       if (disposed || suspended) return;
-      (F && !pt(F) && ce(), w && metrics.coalescedChanges++);
+      (F && !validFollow(F) && ce(), w && metrics.coalescedChanges++);
       const ve = sampleLoad(0, P.length);
       for (let index = 0; !n && index < P.length; index++) {
         const wt = P[index];
@@ -962,9 +966,9 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
       const Je = ve >= 2 && !n && nowMs() - we < 32 &&
         !P.some(record => record.attributeName === "data-chat-running" ||
           record.attributeName === v);
-      (Je && metrics.backpressureDrops++, Ea(Je));
+      (Je && metrics.backpressureDrops++, scheduleRefresh(Je));
     }
-    function attach(P) {
+    function attach(P,host) {
       if (!P || disposed) return () => {};
       activeScope?.dispose();
       suspended = false;
@@ -975,16 +979,24 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           activeScope === ve && ((activeScope = null), Ua());
         }));
       try {
+        if (host) {
+          nativeChat = createChatBinding(host,env,b,RESPONSE_SELECTOR,pane => {
+            if (suspended || disposed || !cse.enabled()) return;
+            if (!n) at.add(pane);
+            scheduleRefresh();
+          });
+          ve.own(() => { nativeChat.clear(); nativeChat = null });
+        }
         listenForReading(ve, env, () => {
           if (F || phases.size !== 1) return F;
           const scope = phases.keys().next().value;
-          return {scope, scroller:We(scope)};
+          return {scope, scroller:resolveScroller(scope)};
         }, pane => streamGuard.run(() => {
           const scope = pane.closest(b);
           if (phases.get(scope) !== "live") return;
           const state = Z?.scrollState?.(pane);
           if (!state?.userDetached && (state?.top ?? pane.scrollTop) > 0) reading.set(scope, {
-            pane, session:Ge(scope,pane).getAttribute(v), top:state?.top ?? pane.scrollTop, until:nowMs()+200
+            pane, session:contentOwner(scope,pane).getAttribute(v), top:state?.top ?? pane.scrollTop, until:nowMs()+200
           });
           pinnedHeight.delete(scope);
           if (F?.scroller === pane) ce(true,F);
@@ -1004,6 +1016,15 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
             tailResize = null;
           });
         }
+        if (cse.onMode) ve.own(cse.onMode(() => {
+          if (!cse.enabled()) {
+            nativeChat?.clear();
+            ce();
+            cancelRecovery();
+            pressureLevel = busySamples = healthySamples = mutationAverage = 0;
+          }
+          refreshAll();
+        }));
         if (cse.motion?.onPressure) ve.own(cse.motion.onPressure(level => {
           if (level > 0) sampleLoad();
           else if (!level) recoverWhenQuiet();
@@ -1011,7 +1032,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
         (ve.own(
           P.subscribe(
             (Je) => streamGuard.run(() => E(Je), !1),
-            (Je) => streamGuard.run(() => sn(Je)),
+            (Je) => streamGuard.run(() => onMutations(Je)),
             MUTATION_CHILD | MUTATION_ATTR,
           ),
         ),
@@ -1020,7 +1041,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
             ve.own(
               Z.onLayoutShift(() =>
                 streamGuard.run(() => {
-                  (vt(), _t());
+                  (invalidatePoints(), _t());
                 }),
               ),
             ),
@@ -1028,7 +1049,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
               ve.own(
                 Z.onSettle(() =>
                   streamGuard.run(() => {
-                    (ce(!1), vt());
+                    (ce(!1), invalidatePoints());
                   }),
                 ),
               ),
@@ -1048,7 +1069,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           () => {}
         );
       }
-      La();
+      refreshAll();
       return ve.dispose;
     }
     function subscribe(P) {
@@ -1070,6 +1091,7 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
     function snapshot() {
       const { live: liveScopes, settling: settlingScopes } = countPhases();
       return {
+        chatBinding: nativeChat?.snapshot(),
         activeScopes: T.size,
         liveScopes,
         settlingScopes,
@@ -1103,20 +1125,21 @@ export default function initStream(commonModule, cseModule, selectorsModule) {
           P.push({
             scope: ve,
             phase: Je,
-            scroller: Qe.get(ve)?.scroller || null,
+            scroller: scrollerCache.get(ve)?.scroller || null,
           });
       return P;
     }
     return {
       relevant: (P) => streamGuard.run(() => E(P), !1),
-      change: (P) => streamGuard.run(() => sn(P)),
-      refresh: () => streamGuard.run(La),
+      change: (P) => streamGuard.run(() => onMutations(P)),
+      refresh: () => streamGuard.run(refreshAll),
       attach,
       suspend: () => { if (!suspended) activeScope ? activeScope.dispose() : Ua(); },
       subscribe,
       isStreaming,
       getPhase,
       getActiveScopes,
+      frameLoad: () => Math.max(pressureLevel,cse.load?.() ?? cse.motion?.pressure?.() ?? 0),
       followLag: row => F && F.scope.contains(row) ? F.lag || 0 : 0,
       watchReasoning(row) {
         const observer = tailResize;

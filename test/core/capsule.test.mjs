@@ -333,7 +333,7 @@ test("installSwitchDrag supports iOS press stretch, drag-to-toggle, cancel on re
   emit(docListeners, "pointerdown", { button: 0, isPrimary: true, pointerId: 5, clientX: 20, clientY: 20, target: disabledSw });
   assert.equal(disabledSw.hasAttribute("data-sw-press"), false);
 
-  // Host switch with child _thumb computes dynamic travel and writes --sw-dx for live thumb glide.
+  // Host switch with child _thumb uses the same absolute path as the studio thumb.
   dir = "ltr";
   const hostSw = makeSwitch(true);
   hostSw.classList = { contains: () => false };
@@ -342,11 +342,27 @@ test("installSwitchDrag supports iOS press stretch, drag-to-toggle, cancel on re
   emit(docListeners, "pointerdown", { button: 0, isPrimary: true, pointerId: 6, clientX: 38, clientY: 20, target: hostSw });
   emit(winListeners, "pointermove", { pointerId: 6, clientX: 24, clientY: 20, preventDefault() {} });
   assert.equal(hostSw.getAttribute("data-sw-drag"), "1");
-  assert.equal(hostSw.props.get("--sw-dx"), "-14px");
+  assert.equal(hostSw.props.get("--sw-x"), "2px");
   assert.equal(hostSw.getAttribute("data-sw-preview"), "false");
   emit(winListeners, "pointerup", { pointerId: 6 });
   assert.equal(hostSw.clicks, 1);
-  assert.equal(hostSw.props.has("--sw-dx"), false);
+  assert.equal(hostSw.props.has("--sw-x"), false);
+
+  // A stale preview must not invert a host update or commit a disabled control.
+  for (const change of ["checked","disabled","return"]) {
+    const control = makeSwitch(false);
+    emit(docListeners,"pointerdown",{button:0,pointerId:20,clientX:10,clientY:0,target:control});
+    const move = clientX => emit(winListeners,"pointermove",{pointerId:20,clientX,clientY:0});
+    move(18);
+    assert.equal(control.getAttribute("data-sw-preview"),"false");
+    move(21); move(18);
+    assert.equal(control.getAttribute("data-sw-preview"),"true");
+    if(change==="checked") control.setAttribute("aria-checked","true");
+    if(change==="disabled") control.setAttribute("aria-disabled","true");
+    emit(winListeners,"pointerup",{pointerId:20,clientX:change==="return"?12:22});
+    assert.equal(control.clicks,0);
+    assert.equal(control.props.size,0);
+  }
 
   // Heatmap .csb-usage-tabs supports 1:1 pointer drag across range buttons and Escape cancel.
   dir = "ltr";

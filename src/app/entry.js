@@ -1,3 +1,4 @@
+import {createFeatureRegistry} from "./featureRegistry.js";
 import { bindSurfaceSheets } from "../engine/surfaces.js";
 
 import { CONTRACTS } from "./moduleContracts.js";
@@ -165,7 +166,7 @@ export default function initEntry(
                 stream.suspend();
                 return contracts.off("claude-suite-stream");
               }
-              detach = stream.attach(domBus);
+              detach = stream.attach(domBus,host);
               stopStreamContract = contracts.require("claude-suite-stream");
             };
             applyStream(toggles.is("streamFade"));
@@ -280,173 +281,9 @@ export default function initEntry(
                 }
               );
             }, "claude-suite"));
-          // One slot per feature. A slot installs on demand and disposes on
-          // demand: a switch flip, or the host tearing the effect down, both end
-          // with nothing of the feature left behind.
-          const mount = (Z, install, toggle) => {
-            const T = (xe) =>
-              env.console?.error?.(
-                "[claude-suite] " + Z + " 加载失败，其余模块继续",
-                xe,
-              );
-            const body = () => {
-              let dispose = null;
-              const apply = (on) => {
-                if (dispose) {
-                  try {
-                    dispose();
-                  } catch {}
-                  dispose = null;
-                }
-                if (!on) return contracts.off(Z);
-                try {
-                  dispose = install() ?? null;
-                } catch (error) {
-                  T(error);
-                }
-              };
-              apply(toggle ? toggles.is(toggle) : true);
-              const off = toggle
-                ? toggles.watch(toggle, apply)
-                : null;
-              return () => {
-                try {
-                  off?.();
-                } catch {}
-                if (dispose) {
-                  try {
-                    dispose();
-                  } catch {}
-                  dispose = null;
-                }
-              };
-            };
-            try {
-              host.effect(() => {
-                try {
-                  return body();
-                } catch (error) {
-                  return (T(error), () => {});
-                }
-              }, Z);
-            } catch (error) {
-              T(error);
-            }
-          };
-          const registerFeature = (Z, fe, contract = null, toggle = null) => {
-            contract && contracts.declare(Z, contract);
-            mount(
-              Z,
-              () => {
-                let dispose = null;
-                try {
-                  dispose = cse.resources.transaction(fe);
-                } catch (error) {
-                  contracts.unavailable(Z, "error:" + (error?.message ?? error));
-                  throw error;
-                }
-                const stop = contract
-                  ? contracts.require(Z, {
-                      onMissing: contract.releaseOnMissing
-                        ? () => {
-                            try {
-                              dispose?.();
-                            } catch {}
-                          }
-                        : null,
-                    })
-                  : null;
-                return () => {
-                  try {
-                    stop?.();
-                  } catch {}
-                  try {
-                    dispose?.();
-                  } catch {}
-                };
-              },
-              toggle,
-            );
-          };
-          // A feature the host cannot serve is recorded as degraded rather than
-          // left out without a trace.
-          const gated = (ready, Z, fe, contract = null, toggle = null) =>
-            ready
-              ? registerFeature(Z, fe, contract, toggle)
-              : contracts.declare(Z, contract ?? {}) &&
-                contracts.unavailable(Z, "host-service · " + [!host.slots?.register && "slots.register", !host.uiWorkspace && "uiWorkspace"].filter(Boolean).join(", "));
-          // Features whose code lives in the deferred chunk. The slot owns
-          // whatever arrives late, and a chunk that never loads leaves the
-          // feature simply absent instead of failing the host.
-          const registerLazyFeature = (
-            Z,
-            fe,
-            contract = null,
-            toggle = null,
-          ) => {
-            contract && contracts.declare(Z, contract);
-            mount(
-              Z,
-              () => {
-                let cancelled = false,
-                  release = null,
-                  stop = null;
-                lazy
-                  .afterPaint()
-                  .then((chunk) => {
-                    if (cancelled) return;
-                    if (!chunk)
-                      return contracts.unavailable(Z, "chunk-unavailable");
-                    const dispose = cse.resources.transaction(() => {
-                      const sheet = chunk.styles?.[toggle ?? Z];
-                      if (!sheet) return fe(chunk);
-                      // Install before the first feature DOM write. Keep policy and
-                      // accessibility overrides in the main theme later in the cascade.
-                      const scope = cse.resources.scope();
-                      const node = env.document.createElement("style");
-                      node.setAttribute("data-cs-deferred", toggle ?? Z);
-                      node.textContent = sheet;
-                      scope.own(() => node.remove());
-                      const head = env.document.head;
-                      head.insertBefore(node, head.querySelector("[data-cs-theme]"));
-                      const cleanup = fe(chunk);
-                      return () => {
-                        try { cleanup?.(); } finally { scope.dispose(); }
-                      };
-                    });
-                    if (typeof dispose == "function") release = dispose;
-                    contract &&
-                      (stop = contracts.require(Z, {
-                        onMissing: contract.releaseOnMissing
-                          ? () => {
-                              try {
-                                release?.();
-                              } catch {}
-                            }
-                          : null,
-                      }));
-                  })
-                  .catch((err) => {
-                    if (cancelled) return;
-                    contracts.unavailable(Z, "chunk-unavailable");
-                    env.console?.error?.(
-                      "[claude-suite] " + Z + " 延迟加载失败，其余模块继续",
-                      err,
-                    );
-                  });
-                return () => {
-                  cancelled = true;
-                  try {
-                    stop?.();
-                  } catch {}
-                  const dispose = release;
-                  release = null;
-                  if (typeof dispose == "function") dispose();
-                };
-              },
-              toggle,
-            );
-          };
+          const {registerFeature,registerLazyFeature,gated} = createFeatureRegistry({
+            host,env,cse,contracts,toggles,lazy,
+          });
           (host.slots &&
             typeof host.slots.inject == "function" &&
             registerFeature("claude-suite-hero", () =>

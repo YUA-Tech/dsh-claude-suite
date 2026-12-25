@@ -42,9 +42,10 @@ export function useSidebarDrag({
   isComposing,
   revealSidebarRow,
 }) {
+  const clock = cse?.frames?.sidebar ?? env;
   const resetDragPreview = () => {
       dragFrameRef.current !== null &&
-        (env.cancelAnimationFrame?.(dragFrameRef.current), (dragFrameRef.current = null));
+        (clock.cancelAnimationFrame?.(dragFrameRef.current), (dragFrameRef.current = null));
       const drag = dragStateRef.current;
       if (drag) {
         for (const item of drag.items)
@@ -163,7 +164,7 @@ export function useSidebarDrag({
       scrollStep && (drag.container.scrollTop += (Math.max(-10, Math.min(10, scrollStep)) * elapsed) / 16.67);
       scrollStep &&
         drag.container.scrollTop !== scrollTop &&
-        (dragFrameRef.current = env.requestAnimationFrame(paintDragPreview));
+        (dragFrameRef.current = clock.requestAnimationFrame(paintDragPreview));
     },
     dragOver = (event) => {
       if (!canReorder || !dragIdRef.current || !dragStateRef.current) return;
@@ -181,7 +182,7 @@ export function useSidebarDrag({
       event.dataTransfer && (event.dataTransfer.dropEffect = "move");
       drag.clientY = event.clientY;
       drag.inside = true;
-      dragFrameRef.current === null && (dragFrameRef.current = env.requestAnimationFrame(paintDragPreview));
+      dragFrameRef.current === null && (dragFrameRef.current = clock.requestAnimationFrame(paintDragPreview));
     },
     dropPinned = (event) => {
       if (!canReorder || !dragIdRef.current || !dragStateRef.current) return;
@@ -226,7 +227,7 @@ export function useSidebarDrag({
         drag.lastFrame = null;
         setDropTarget(null);
         dragFrameRef.current !== null &&
-          (env.cancelAnimationFrame?.(dragFrameRef.current), (dragFrameRef.current = null));
+          (clock.cancelAnimationFrame?.(dragFrameRef.current), (dragFrameRef.current = null));
         for (const item of drag.items) item.row.style.removeProperty(DRAG_OFFSET);
       }
     };
