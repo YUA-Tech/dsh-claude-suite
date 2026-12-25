@@ -1,22 +1,22 @@
-<p align="center"><img src="https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/icon.svg" width="54" alt=""></p>
+<p align="center"><img src="https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/icon.svg" width="54" alt=""></p>
 <h1 align="center">DSH Claude Suite</h1>
 
 <p align="center">A Claude-inspired theme, a session sidebar, a usage heatmap and adjustable motion for DeepSeek Harness.</p>
 
 <p align="center">
-  <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-8a624e"></a>
   <a href="package.json"><img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-56735b"></a>
 </p>
 
 <p align="center">
   <a href="README.md">简体中文</a> · English ·
-  <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain">Downloads</a> ·
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://github.com/wang12-tech/dsh-claude-suite/issues">Issues</a>
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/issues">Issues</a>
 </p>
 
-![Dark home screen, composer and shortcuts](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/01-home.png)
+![Dark home screen, composer and shortcuts](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/01-home.png)
 
 ## Install and enable
 
@@ -29,7 +29,7 @@
 
 </details>
 
-1. Sign in to GitHub and open the [builds on main](https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain). Select the latest successful run and download **tested-package** under **Artifacts**. Extract the archive to get the installer and `RELEASE.txt`. If the artifact has expired, use the source build instructions below.
+1. Sign in to GitHub and open the [builds on main](https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain). Select the latest successful run and download **tested-package** under **Artifacts**. Extract the archive to get the installer and `RELEASE.txt`. If the artifact has expired, use the source build instructions below.
 2. Place the `.tgz` file in the DSH plugin dependency directory. Run the following there, replacing VERSION with the downloaded version number.
 
    ```sh
@@ -45,7 +45,7 @@
 
 | Session sidebar | Usage heatmap |
 | :---: | :---: |
-| ![Workspaces and sessions](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/02-sidebar.png) | ![Daily activity](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/03-heatmap.png) |
+| ![Workspaces and sessions](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/02-sidebar.png) | ![Daily activity](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/03-heatmap.png) |
 | Group, search, pin or archive sessions. | Drag the range selector to review sessions and token usage. |
 
 ### Motion Studio
@@ -55,13 +55,13 @@ Start with a preset and adjust speed and intensity. Toggle effects such as strea
 <details>
 <summary>View Motion Studio on desktop</summary>
 
-![Presets, speed, intensity and switches](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/04-motion-studio.png)
+![Presets, speed, intensity and switches](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/04-motion-studio.png)
 
 </details>
 
 Desktop screenshots come from DSH on Windows. Gray blocks conceal personal details.
 
-[Light settings preview](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/zh.png) · [Dark settings preview](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/en.png)
+[Light settings preview](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/zh.png) · [Dark settings preview](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/en.png)
 
 ## Long conversations
 

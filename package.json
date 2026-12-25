@@ -111,10 +111,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wang12-tech/dsh-claude-suite.git"
+    "url": "git+https://github.com/YUA-Tech/dsh-claude-suite.git"
   },
-  "homepage": "https://github.com/wang12-tech/dsh-claude-suite#readme",
+  "homepage": "https://github.com/YUA-Tech/dsh-claude-suite#readme",
   "bugs": {
-    "url": "https://github.com/wang12-tech/dsh-claude-suite/issues"
+    "url": "https://github.com/YUA-Tech/dsh-claude-suite/issues"
   }
 }

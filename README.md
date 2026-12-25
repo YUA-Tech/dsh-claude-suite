@@ -1,22 +1,22 @@
-<p align="center"><img src="https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/icon.svg" width="54" alt=""></p>
+<p align="center"><img src="https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/icon.svg" width="54" alt=""></p>
 <h1 align="center">DSH Claude Suite</h1>
 
 <p align="center">为 DeepSeek Harness 提供 Claude 风味主题、会话侧栏、用量热力图和可调动效。</p>
 
 <p align="center">
-  <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml"><img alt="CI" src="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-8a624e"></a>
   <a href="package.json"><img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-56735b"></a>
 </p>
 
 <p align="center">
   简体中文 · <a href="README.en.md">English</a> ·
-  <a href="https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain">下载构建</a> ·
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain">下载构建</a> ·
   <a href="CHANGELOG.md">更新记录</a> ·
-  <a href="https://github.com/wang12-tech/dsh-claude-suite/issues">反馈问题</a>
+  <a href="https://github.com/YUA-Tech/dsh-claude-suite/issues">反馈问题</a>
 </p>
 
-![深色首页、消息输入区与快捷操作](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/01-home.png)
+![深色首页、消息输入区与快捷操作](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/01-home.png)
 
 ## 安装与启用
 
@@ -29,7 +29,7 @@
 
 </details>
 
-1. 登录 GitHub，打开 [main 分支的构建记录](https://github.com/wang12-tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain)。进入最近一次带绿色对勾的成功运行，在 **Artifacts** 下载 **tested-package**，解压得到安装包和 `RELEASE.txt`。若构建已过期，可按下方说明从源码打包。
+1. 登录 GitHub，打开 [main 分支的构建记录](https://github.com/YUA-Tech/dsh-claude-suite/actions/workflows/test.yml?query=branch%3Amain)。进入最近一次带绿色对勾的成功运行，在 **Artifacts** 下载 **tested-package**，解压得到安装包和 `RELEASE.txt`。若构建已过期，可按下方说明从源码打包。
 2. 将 `.tgz` 放入 DSH 的插件依赖目录，在该目录运行以下命令。将 VERSION 替换为实际版本号。
 
    ```sh
@@ -45,7 +45,7 @@
 
 | 会话侧栏 | 用量热力图 |
 | :---: | :---: |
-| ![工作区与会话列表](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/02-sidebar.png) | ![每日用量分布](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/03-heatmap.png) |
+| ![工作区与会话列表](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/02-sidebar.png) | ![每日用量分布](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/03-heatmap.png) |
 | 按工作区分组，搜索、置顶或归档会话。 | 拖动时间范围，查看每天的会话与 Token 用量。 |
 
 ### 动效工作室
@@ -55,13 +55,13 @@
 <details>
 <summary>查看动效工作室实机截图</summary>
 
-![预设、速度、强度与功能开关](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/04-motion-studio.png)
+![预设、速度、强度与功能开关](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/04-motion-studio.png)
 
 </details>
 
 实机截图来自 Windows 版 DSH，灰色区域已遮挡个人信息。
 
-[浅色设置预览](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/zh.png) · [深色设置预览](https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/docs/screenshots/en.png)
+[浅色设置预览](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/zh.png) · [深色设置预览](https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/docs/screenshots/en.png)
 
 ### 长对话性能
 

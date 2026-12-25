@@ -58,7 +58,7 @@ test("lockfile, client and build ID follow the package version", () => {
 });
 
 test("both READMEs link to packaged documents and the same desktop screenshots", () => {
-  const raw = "https://raw.githubusercontent.com/wang12-tech/dsh-claude-suite/main/";
+  const raw = "https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/";
   const screenshots = fs.readdirSync(new URL("docs/screenshots/", root)).filter(name => name.endsWith(".png"));
   for (const required of ["01-home", "02-sidebar", "03-heatmap", "04-motion-studio", "zh", "en"])
     assert.ok(screenshots.includes(required + ".png"), required);
