@@ -118,7 +118,7 @@ jobs:
           npm install --no-audit --no-fund --save-exact "@deepseek-ai/dsh-session-persistence-jsonl@${{ matrix.dsh }}"
           node storage-smoke.mjs package "${{ matrix.dsh }}"
       - name: Check SQLite refusal and retained session
-        if: matrix.dsh == '0.3.0-rc.2'
+        if: matrix.dsh == '0.3.0-rc.2' || matrix.dsh == '0.4.0-rc.2'
         run: |
           cp tools/ci/sqlite-smoke.mjs matrix/
           cd matrix

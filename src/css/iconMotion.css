@@ -110,10 +110,10 @@ nav.csb[data-csb-v2] .csb-section-head.is-searching .csb-search-wrap .csb-search
       transition: opacity calc(140ms * var(--motion, 1)) cubic-bezier(.4, 0, 1, 1), transform calc(200ms * var(--motion, 1)) cubic-bezier(.4, 0, .2, 1);
     }
     & .csb-search-wrap {
-      transition: clip-path calc(240ms * var(--motion, 1)) cubic-bezier(.32, 0, .2, 1), transform calc(240ms * var(--motion, 1)) cubic-bezier(.32, 0, .2, 1), opacity calc(170ms * var(--motion, 1)) ease;
+      transition: transform calc(240ms * var(--motion, 1)) cubic-bezier(.32, 0, .2, 1),opacity calc(170ms * var(--motion, 1)) ease;
     }
     & .csb-section-head.is-searching .csb-search-wrap {
-      transition: clip-path calc(300ms * var(--motion, 1)) cubic-bezier(.22, 1, .36, 1), transform calc(300ms * var(--motion, 1)) cubic-bezier(.22, 1, .36, 1), opacity calc(160ms * var(--motion, 1)) ease;
+      transition: transform calc(300ms * var(--motion, 1)) cubic-bezier(.22, 1, .36, 1),opacity calc(160ms * var(--motion, 1)) ease;
     }
     & .csb-search-wrap .csb-v2-shared { transition: transform calc(280ms * var(--motion, 1)) cubic-bezier(.22, 1, .36, 1); }
     & .csb-search-wrap .csb-search-input { transition: opacity calc(160ms * var(--motion, 1)) ease; }

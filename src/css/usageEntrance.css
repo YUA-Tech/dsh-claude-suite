@@ -21,13 +21,12 @@
   to {translate:0 0}
 }
 @keyframes claude-cascade-card-fade {
-  from {opacity:0;clip-path:inset(-28px -28px -32px 38%)}
-  to {opacity:1;clip-path:inset(-28px -28px -32px -28px)}
+  from {opacity:0}
+  to {opacity:1}
 }
 @keyframes claude-cascade-heat {
-  from,to {mask-image:linear-gradient(105deg,#000 35%,rgb(0 0 0 / .18) 65%);mask-size:320% 100%}
-  from {mask-position:100% 0}
-  to {mask-position:0 0}
+  from {opacity:.24;translate:0 4px}
+  to {opacity:1;translate:0 0}
 }
 .csb-usage[data-claude-cascade]:focus-within,
 .csb-usage[data-claude-cascade]:focus-within .csb-usage-heat {animation:none!important}

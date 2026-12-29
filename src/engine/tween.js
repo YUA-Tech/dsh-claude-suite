@@ -91,7 +91,7 @@ export function createMorphTween({ env, cse, motionScale, duration = MORPH_MS } 
         if (id) return () => cse.cancel?.(id);
       } catch {}
     }
-    if (!raf) return null;
+    if (cse?.paused?.() || !raf) return null;
     const id = raf(fn);
     return () => caf?.(id);
   }
@@ -113,7 +113,7 @@ export function createMorphTween({ env, cse, motionScale, duration = MORPH_MS } 
     const moving = Boolean(running) && inherited !== 0;
     cancel(target);
     const ms = reduced || !animate ? 0 : duration * scaleOf();
-    if (!(ms > 16) || !raf) {
+    if (!(ms > 16) || !raf || cse?.paused?.()) {
       apply(end);
       return;
     }
@@ -130,6 +130,7 @@ export function createMorphTween({ env, cse, motionScale, duration = MORPH_MS } 
     const slope = moving ? Math.max(-span, Math.min(span, inherited * ms)) : 0;
     const step = () => {
       if (disposed || jobs.get(target) !== job) return;
+      if (target?.isConnected === false) return cancel(target);
       const k = clamp01((now() - started) / ms);
       if (k >= 1) {
         // Exact landing: the eased value at k = 1 is `end` only in exact

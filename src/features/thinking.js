@@ -33,8 +33,7 @@ export default function initThinking(poseModule, cseModule, numbersModule) {
       typeof doc.createElementNS !== "function"
     )
       return () => {};
-    const AXES = ["cx", "cy", "rx", "ry"],
-      NS = "http://www.w3.org/2000/svg",
+    const NS = "http://www.w3.org/2000/svg",
       ATTR = "data-claude-tail",
       TAIL =
         '[data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]',
@@ -60,8 +59,6 @@ export default function initThinking(poseModule, cseModule, numbersModule) {
     };
     const items = new Map();
     let taskId = 0,
-      stride = 1,
-      skipped = 0,
       handleTask = 0,
       rafId = 0,
       timer = 0,
@@ -141,17 +138,10 @@ export default function initThinking(poseModule, cseModule, numbersModule) {
         Number.isFinite(force) && force !== 1
           ? Math.min(1.18, 0.6 + 0.4 * force)
           : 1;
-      // Attribute writes are the entire cost of a frame, and most frames do not
-      // move a dot by a hundredth of a pixel: a parked indicator, a blend that
-      // has finished, or a slow curve at a small dt all produce the same strings.
-      // Writing only what changed keeps the DOM quiet instead of re-parsing
-      // twelve attributes per indicator per frame.
-      const written =
-        it.written || (it.written = Array(DOT_MAX * 4).fill(""));
+      // Keep ellipse geometry constant and update only its presentation matrix.
+      const written = it.written ??= [];
       for (let index = 0; index < DOT_MAX; index++) {
-        const point = ps[index] || DOT_HIDDEN,
-          d = it.dots[index],
-          base = index * 4;
+        const point = ps[index] || DOT_HIDDEN;
         const p =
           scaleForce !== 1 && point.rx > 0
             ? {
@@ -161,17 +151,10 @@ export default function initThinking(poseModule, cseModule, numbersModule) {
                 ry: HUB.ry + (point.ry - HUB.ry) * scaleForce,
               }
             : point;
-        const next = [
-          p.cx.toFixed(2),
-          p.cy.toFixed(2),
-          Math.max(0, p.rx).toFixed(2),
-          Math.max(0, p.ry).toFixed(2),
-        ];
-        for (let axis = 0; axis < 4; axis++) {
-          const value = next[axis];
-          if (written[base + axis] === value) continue;
-          written[base + axis] = value;
-          d.setAttribute(AXES[axis], value);
+        const matrix = `matrix(${Math.max(0,p.rx).toFixed(2)} 0 0 ${Math.max(0,p.ry).toFixed(2)} ${p.cx.toFixed(2)} ${p.cy.toFixed(2)})`;
+        if (written[index] !== matrix) {
+          written[index] = matrix;
+          it.dots[index].setAttribute("transform", matrix);
         }
       }
       it.poses = ps;
@@ -246,7 +229,7 @@ export default function initThinking(poseModule, cseModule, numbersModule) {
       deadline = 0;
     }
     function kick() {
-      if (disposed || taskId || timer || rafId || !items.size) return;
+      if (disposed || taskId || timer || rafId || !items.size || cse?.paused?.()) return;
       const left = deadline * 1000 - now();
       // Sleep between CSE writes. The deadline, not the callback count, defines the phase.
       if (cse?.schedule && E.setTimeout && E.clearTimeout && left > 11) {
@@ -268,7 +251,7 @@ export default function initThinking(poseModule, cseModule, numbersModule) {
       taskId = 0;
       rafId = 0;
       if (disposed) return;
-      stride = (cse?.motion?.pressure?.() ?? 0) >= 2 ? 2 : 1;
+      const interval = (cse?.motion?.pressure?.() ?? 0) >= 2 ? 2 * FRAME_MIN : FRAME_MIN;
       const t = (Number.isFinite(ts) ? ts : now()) / 1000;
       for (const it of items.values()) if (!it.el.isConnected) unmount(it.el);
       if (!items.size || !gate()) {
@@ -277,26 +260,17 @@ export default function initThinking(poseModule, cseModule, numbersModule) {
       }
       if (last === null) {
         last = t;
-        deadline = t + FRAME_MIN;
+        deadline = t + interval;
       }
       if (t + 0.00025 < deadline) {
         kick();
         return;
       }
-      // Under severe pressure the host needs the frame more than the indicator
-      // needs 60 Hz. Halving the update rate keeps the motion continuous — `last`
-      // is not advanced on a skipped frame, so the next step covers both frames —
-      // while returning half the attribute writes to the reply that is streaming.
-      if (stride > 1 && (skipped = (skipped + 1) % stride)) {
-        deadline += FRAME_MIN;
-        if (deadline <= t + 0.00025) deadline = t + FRAME_MIN;
-        kick();
-        return;
-      }
+      // Sleep through the skipped interval rather than waking to drop it.
       const dt = Math.min(MAX_DT, Math.max(0, t - last));
       last = t;
-      deadline += FRAME_MIN;
-      if (deadline <= t + 0.00025) deadline = t + FRAME_MIN;
+      deadline += interval;
+      if (deadline <= t + 0.00025) deadline = t + interval;
       let pending = false;
       const elapsed = dt * (studio?.speed() || 1);
       for (const it of items.values()) {
@@ -516,14 +490,11 @@ export default function initThinking(poseModule, cseModule, numbersModule) {
       svg.setAttribute("width", "20");
       svg.setAttribute("height", "20");
       svg.setAttribute("focusable", "false");
-      const dots = Array.from({ length: DOT_MAX }, (_unused, dotIdx) => {
-        const initDot = dotIdx < 3 ? HUB : DOT_HIDDEN;
+      const dots = Array.from({ length: DOT_MAX }, () => {
         const svgElement = doc.createElementNS(NS, "ellipse");
         svgElement.setAttribute("fill", "currentColor");
-        svgElement.setAttribute("cx", initDot.cx.toFixed(2));
-        svgElement.setAttribute("cy", initDot.cy.toFixed(2));
-        svgElement.setAttribute("rx", initDot.rx.toFixed(2));
-        svgElement.setAttribute("ry", initDot.ry.toFixed(2));
+        svgElement.setAttribute("rx", "1");
+        svgElement.setAttribute("ry", "1");
         svg.appendChild(svgElement);
         return svgElement;
       });

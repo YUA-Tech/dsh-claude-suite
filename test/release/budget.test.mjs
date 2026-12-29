@@ -16,11 +16,12 @@ test("entry and deferred bundle budgets", () => {
   const gzip=gzipSync(entry,{level:9}).length;
   console.log({entry:entry.length,gzip,lazy:lazy.length});
   checkBudget("entry",entry.length,690000);
-  checkBudget("entry gzip",gzip,230000);
+  // RC2 content-search stream and workspace controls share the entry (+4 KB compressed ceiling).
+  checkBudget("entry gzip",gzip,234000);
   checkBudget("lazy",lazy.length,260000);
   checkBudget("lazy gzip",gzipSync(lazy,{level:9}).length,93000);
   checkBudget("combined client",entry.length+lazy.length,940000);
-  for (const file of ["usage","usageEntrance"]) {
+  for (const file of ["usage","usageEntrance","personaControls"]) {
     const key="src/css/"+file+".css";
     for (const suffix of ["","-lazy"]) {
       const {inputs}=JSON.parse(readFileSync("test/generated/modules"+suffix+".json"));
@@ -47,18 +48,21 @@ const MODULE_CEILINGS = {
     ["src/css/prompts.css", 4350],
     ["src/engine/streamFade.js", 20600],
     ["src/css/motion.css", 21200],
-    ["src/engine/stream.js", 19800],
-    ["src/engine/chatBinding.js", 2800],
+    // Count the viewport adapter and keyed store subscriptions with their parents.
+    ["src/engine/stream.js", 21200],
+    ["src/engine/themeOrder.js", 1200],
+    ["src/engine/chatBinding.js", 3900],
     ["src/engine/followMotion.js", 1050],
-    // 5100 -> 5450: row re-association, component re-takeover and the nesting guard.
-    ["src/engine/streamPacing.js", 5450],
+    // Include the legacy slot checks, sleep clock and React commit channel in the pacing budget.
+    ["src/engine/streamPacing.js", 8200],
     ["src/css/studio.css", 19200],
     ["src/css/conversation.css", 17300],
     ["src/features/details.js", 15700],
     ["src/css/panels-chrome.css", 14900],
     ["src/features/createStudio.js", 15000],
     ["src/features/home.js", 14500],
-    ["src/features/installContinuity.js", 14500],
+    // One bounded observer per live subtree plus the existing continuity effects.
+    ["src/features/installContinuity.js", 17600],
   ],
   "lazy.js": [
     ["src/usage/usage.js", 40500],
@@ -67,6 +71,12 @@ const MODULE_CEILINGS = {
   ],
 };
 
+const MODULE_HELPERS = {
+  "src/engine/stream.js": ["chatViewport"],
+  "src/engine/chatBinding.js": ["chatSignals"],
+  "src/engine/streamPacing.js": ["streamTiming", "streamClock", "streamCommits", "chatSlot"],
+  "src/features/installContinuity.js": ["fadeBridge","streamParagraphs"],
+};
 test("per-module byte ceilings", () => {
   for (const [output, rows] of Object.entries(MODULE_CEILINGS)) {
     const {outputs} = JSON.parse(
@@ -76,8 +86,9 @@ test("per-module byte ceilings", () => {
     assert.ok(inputs, `${output} is in the module map`);
     for (const [file, ceiling] of rows) {
       const base = inputs[file]?.bytesInOutput;
-      const bytes = file.endsWith("streamPacing.js") ? base + inputs["src/engine/streamTiming.js"].bytesInOutput : base;
-      assert.notEqual(bytes, undefined, `${file} is still bundled into ${output}`);
+      assert.notEqual(base, undefined, `${file} is still bundled into ${output}`);
+      const bytes = (MODULE_HELPERS[file] ?? []).reduce((total, name) =>
+        total + inputs["src/engine/"+name+".js"].bytesInOutput, base);
       checkBudget(file,bytes,ceiling);
     }
   }
@@ -92,7 +103,8 @@ test("the sidebar module stays under one directory-wide ceiling", () => {
   const total = family.reduce((sum, [, {bytesInOutput}]) => sum + bytesInOutput, 0);
   // Splitting a file must not grow the feature: the directory is budgeted as one.
   assert.ok(family.length >= 8, "the sidebar module is split into a directory");
-  checkBudget("sidebar components",total,67200);
+  // Includes RC2 search, projection and workspace-header adapters.
+  checkBudget("sidebar components",total,72200);
 });
 
 test("stream and usage budgets include all extracted helpers",()=>{

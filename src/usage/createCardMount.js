@@ -318,7 +318,7 @@ export function createCardMount({
       );
     };
     const startRefresh = () => {
-      if (at || typeof setInterval !== "function") return;
+      if (at || cse.paused?.() || typeof setInterval !== "function") return;
       armMidnight();
       at = setInterval(() => {
         !doc.hidden &&
@@ -335,13 +335,15 @@ export function createCardMount({
       midnightTimer = 0;
     };
     state.scope_private.own(stopRefresh);
-    state.scope_private.listen(doc, "visibilitychange", () => {
-      if (doc.visibilityState === "hidden") stopRefresh();
+    const refreshActivity = () => {
+      if (cse.paused?.() || doc.visibilityState === "hidden") stopRefresh();
       else {
         !state.card_private?.classList.contains("is-hidden") && !stream?.isStreaming?.() && renderUsage(true);
         startRefresh();
       }
-    });
+    };
+    if (cse.onActivity) state.scope_private.own(cse.onActivity(refreshActivity));
+    else state.scope_private.listen(doc, "visibilitychange", refreshActivity);
     if (doc.visibilityState !== "hidden") startRefresh();
     return (
       state.scope_private.listen(state.collapseButton_private, "click", (event) => {

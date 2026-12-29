@@ -1,3 +1,4 @@
+import controlsCss from "./css/personaControls.css";
 import panelCss from "./css/personaLayout.css";
 import capsuleCss from "./css/capsule.css";
 import entranceCss from "./css/usageEntrance.css";
@@ -22,7 +23,7 @@ import initHeroTitleMotion from "./features/heroTitleMotion.js";
 // to these factories, so nothing can be duplicated across the two bundles.
 window.__CLAUDE_SUITE_LAZY__ = Object.freeze({
   build: __SUITE_BUILD__,
-  styles: Object.freeze({ "claude-suite-persona": capsuleCss + panelCss, usage: usageCss + entranceCss }),
+  styles: Object.freeze({ "claude-suite-persona": capsuleCss + panelCss + controlsCss, usage: usageCss + entranceCss }),
   initUsage,
   initLedger,
   initCalendar,

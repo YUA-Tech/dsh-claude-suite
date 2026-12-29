@@ -5,10 +5,10 @@ import storage from "../../src/sidebar/storage.js";
 import {parseConfig} from "../../src/util/parseConfig.js";
 import {mountTitlebarMark} from "../../src/sidebar/titlebarMark.js";
 const read = name => readFileSync(new URL("../../"+name,import.meta.url),"utf8");
-test("old workspace modes converge without losing filters or density",()=>{
+test("all four grouping modes retain their identity, filters and density",()=>{
   for (const view of ["tree","projects","time","flat"]) {
     const prefs=storage().readSidebarPrefs({localStorage:{getItem:()=>JSON.stringify({view,archiveFilter:"only",density:"compact"})}});
-    assert.equal(prefs.view,view==="tree"?"projects":view);
+    assert.equal(prefs.view,view);
     assert.equal(prefs.archiveFilter,"only");
     assert.equal(prefs.density,"compact");
   }

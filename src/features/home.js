@@ -120,6 +120,7 @@ export default function initHome(
       ink?.clear();
     }
     R.own(clearInk);
+    if (L.onActivity) R.own(L.onActivity(paused => { if (paused) clearInk(); }));
     R.listen(document, "visibilitychange", () => { if (document.hidden) clearInk(); });
     function typeInk(event) {
       const field = event.target.closest?.("[data-composer-input]");
@@ -312,11 +313,9 @@ export default function initHome(
             [
               {
                 transform: `translate3d(0, ${Qt}px, 0)`,
-                opacity: 0.78,
               },
               {
                 transform: "translate3d(0, 0, 0)",
-                opacity: 1,
               },
             ],
             {
@@ -363,21 +362,20 @@ export default function initHome(
               y: Q.y,
               sx: Q.sx,
               sy: Q.sy,
-              opacity: _t ? 1 : 0.9,
+              opacity: 1,
             }
           : {
               x: Q.x,
               y: Q.y,
               sx: 1,
               sy: 1,
-              opacity: _t ? 1 : 0.88,
+              opacity: 1,
             },
         Ee = L.motion.poseTransition(zt, REST_POSE, St, vt, tt),
         yt = Ee.poses.map((Qt, Ra) => ({
           transform: Mt
             ? `translate3d(${Qt.x.toFixed(2)}px, ${Qt.y.toFixed(2)}px, 0) scale(${Qt.sx.toFixed(4)}, ${Qt.sy.toFixed(4)})`
             : `translate3d(${Qt.x.toFixed(2)}px, ${Qt.y.toFixed(2)}px, 0)`,
-          opacity: Qt.opacity,
           offset: Ee.offsets[Ra],
         }));
       let Tt = null,
@@ -534,8 +532,6 @@ export default function initHome(
         if (Fe === E.enterGen) homeReady(E.pane);
       }, 90);
       Pe(E, k + " waiting", oe);
-      // Commit the animation-free phase even when usage is ready in this task.
-      if (k !== "boot" && E.hero && A) void A(E.hero).opacity;
     }
     function homeReady(pane) {
       const E = $e.get(pane),

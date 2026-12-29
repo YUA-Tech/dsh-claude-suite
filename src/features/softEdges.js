@@ -367,7 +367,7 @@ export default function initSoftEdges(cseModule) {
     }
     let full = true;
     function hidden() {
-      return doc.hidden || doc.visibilityState === "hidden";
+      return cse?.paused?.() || doc.hidden || doc.visibilityState === "hidden";
     }
     function sliding() {
       return !!doc.querySelector?.("[data-cs-rail-slide]");
@@ -534,10 +534,12 @@ export default function initSoftEdges(cseModule) {
       doc.addEventListener("focusin", enforceFocus, true);
       doc.addEventListener("contentvisibilityautostatechange", visibilityChanged, true);
     }
+    const offActivity = cse?.onActivity?.(visibility);
     env.addEventListener?.("cs-rail-slide-end", onSlideEnd);
     queue();
     return () => {
       disposed = true;
+      offActivity?.();
       unsubscribe();
       dirty.clear();
       doc.removeEventListener?.("visibilitychange", visibility);

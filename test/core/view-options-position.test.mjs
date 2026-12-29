@@ -14,7 +14,7 @@ test("view options stays inside the sidebar after the section bar stops being a 
   const stateSlots = [];
   const refSlots = [];
   let cursor = 0;
-  let setOpen;
+  let reads = 0;
   const made = [];
   const React = {
     Fragment: Symbol("fragment"),
@@ -34,17 +34,16 @@ test("view options stays inside the sidebar after the section bar stops being a 
       const set = (value) => {
         stateSlots[index] = typeof value === "function" ? value(stateSlots[index]) : value;
       };
-      if (!setOpen) setOpen = set;
       return [stateSlots[index], set];
     },
     useEffect() {},
   };
   const anchor = {
-    getBoundingClientRect: () => ({ left: 241, top: 229, right: 267, bottom: 255, width: 26, height: 26 }),
+    getBoundingClientRect: () => (++reads, { left: 241, top: 229, right: 267, bottom: 255, width: 26, height: 26 }),
     closest: (selector) => (selector === "nav.csb" ? sidebar : null),
   };
   const sidebar = {
-    getBoundingClientRect: () => ({ left: 0, top: 40, right: 278, bottom: 1392, width: 278, height: 1352 }),
+    getBoundingClientRect: () => (++reads, { left: 0, top: 40, right: 278, bottom: 1392, width: 278, height: 1352 }),
   };
   const controls = initControls({ isComposing: () => false }).createSidebarControls(
     React,
@@ -67,8 +66,21 @@ test("view options stays inside the sidebar after the section bar stops being a 
   const trigger = made.find((node) => node.className?.includes("csb-options-trigger"));
   assert.ok(trigger, "the options trigger is rendered");
   trigger.ref.current = anchor;
-  setOpen(true);
+  trigger.onClick();
   const tree = render();
+  const radios = made.filter(n => n.role === "menuitemradio");
+  assert.equal(radios.length, 12);
+  assert.equal(radios.filter(n => n["aria-checked"]).length, 4);
+  const picks = [];
+  props.onPick = (...args) => picks.push(args);
+  const again = render();
+  made.findLast(n => n["data-value"] === "tree").onClick();
+  made.findLast(n => n["data-value"] === "only").onClick();
+  assert.deepEqual(picks, [["view","tree"],["archive","only"]]);
+  assert.ok(walk(again).some(n => n.role === "menu"));
+  assert.ok(walk(render()).some(n => n.role === "menu"), "menu remains open across choices");
+  for (let i=0; i<100; i++) render();
+  assert.equal(reads, 2, "re-renders reuse the trigger and sidebar rects");
   const menu = walk(tree).find((node) => node.className === "csb-menu csb-view-options");
   assert.ok(menu, "the opened view options menu is rendered");
   assert.equal(menu.style.left, 8);

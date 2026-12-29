@@ -22,6 +22,7 @@ export function useSidebarRows({
   pinnedIds,
   previewOpen,
   searchText,
+  contentHits,
   view,
   orderBy,
   archiveFilter,
@@ -36,7 +37,17 @@ export function useSidebarRows({
     if (!sessionsSnapshot?.ids) return null;
     for (const id of sessionsSnapshot.ids) {
       const session = sessionsSnapshot.byId[id];
-      if (session?.retainedBy && (session.retainedBy.mainView ?? 0) > 0) return id;
+      if (!(session?.retainedBy?.mainView > 0)) continue;
+      let current = id;
+      const seen = new Set();
+      while (!seen.has(current)) {
+        seen.add(current);
+        const row = sessionsSnapshot.byId[current];
+        if (row?.origin !== "side" && row?.origin !== "subagent") break;
+        if (!row.parentId || !Object.hasOwn(sessionsSnapshot.byId, row.parentId)) break;
+        current = row.parentId;
+      }
+      return current;
     }
     return null;
   }, [sessionsSnapshot]);
@@ -140,27 +151,33 @@ export function useSidebarRows({
       for (const sessionId of sessionsSnapshot?.ids || []) ids.add(sessionId);
       return [...ids];
     }, [view, manualOrder, workspaceItems, sessionsSnapshot?.ids]),
-    filteredRows = React.useMemo(() => {
-      if (!sessionsSnapshot?.ids) return [];
+    { filteredRows, counts } = React.useMemo(() => {
+      const counts = { hide: 0, show: 0, only: 0 };
+      if (!sessionsSnapshot?.ids) return { filteredRows: [], counts };
       const rows = [],
         manualRanks = orderBy === "manual" ? new Map(orderedIds.map((id, index) => [id, index])) : null;
       for (const id of sessionsSnapshot.ids) {
         const session = sessionsSnapshot.byId[id];
         if (!visibleSidebarSession(session, id, activeSessionId)) continue;
         const archived = archivedSet.has(id);
-        if (!sessionPassesArchiveFilter(archived, archiveFilter)) continue;
         const workspace = workspaceBySession.get(id),
           workspaceTitle = workspace && typeof workspace.title == "string" ? workspace.title : "",
           projectKey = workspaceKey(workspace);
         if (effectiveFilter !== "all" && projectKey !== effectiveFilter) continue;
-        const title = sidebarSessionTitle(session, translate);
+        const title = sidebarSessionTitle(session, translate),
+          match = contentHits?.get(id),
+          directory = session.projectionValues?.workingDirectory;
         if (
           searchTerm !== "" &&
-          !(title + " " + (session.cwd || "") + " " + workspaceTitle + " " + id)
+          !match &&
+          ![title, session.cwd, typeof directory === "string" ? directory : "", workspaceTitle, workspace?.path, id].join(" ")
             .toLowerCase()
             .includes(searchTerm)
         )
           continue;
+        counts.show++;
+        counts[archived ? "only" : "hide"]++;
+        if (!sessionPassesArchiveFilter(archived, archiveFilter)) continue;
         const status = resolveSidebarStatus(session, sidebarStatus, id, archived),
           rank = pinRank.get(id);
         rows.push({
@@ -168,6 +185,7 @@ export function useSidebarRows({
           title,
           workspaceTitle,
           projectKey,
+          excerpt: match?.field !== "title" && typeof match?.snippet === "string" ? match.snippet : "",
           blank: session.blank === true,
           running: status.running || session.running === true,
           statusKind: status.kind,
@@ -177,8 +195,9 @@ export function useSidebarRows({
           pinned: !archived && rank !== undefined ? rank : Number.POSITIVE_INFINITY,
         });
       }
-      return rows.sort((a, b) => compareSidebarRows(a, b, manualRanks));
+      return { filteredRows: rows.sort((a, b) => compareSidebarRows(a, b, manualRanks)), counts };
     }, [
+      contentHits,
       sessionsSnapshot,
       archivedSet,
       pinRank,
@@ -251,7 +270,7 @@ export function useSidebarRows({
             ? week.push(row)
             : older.push(row);
       }
-      if (view === "projects") {
+      if (view === "projects" || view === "tree") {
         const byProject = new Map();
         for (const row of filteredRows) {
           if (row.isPinned) continue;
@@ -292,7 +311,7 @@ export function useSidebarRows({
             label: translate("groupPinned"),
             items: pinned,
           },
-          ...buildWorkspaceRows(projects, searchTerm ? new Set() : folds, true),
+          ...buildWorkspaceRows(projects, searchTerm ? new Set() : folds, view === "tree"),
         ];
       }
       return view === "flat"
@@ -371,6 +390,7 @@ export function useSidebarRows({
     effectiveFilter_private: effectiveFilter,
     orderedIds_private: orderedIds,
     filteredRows_private: filteredRows,
+    counts_private: counts,
     recentRows_private: recentRows,
     groups_private: groups,
     visibleRows_private: visibleRows,

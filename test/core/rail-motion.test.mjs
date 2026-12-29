@@ -642,10 +642,10 @@ test("thinking corner-dots renders valid ellipse coordinates when studio force !
   const ellipses = span.children[0].children;
   assert.equal(ellipses.length, 4);
   for (const d of ellipses.slice(0, 3)) {
-    assert.ok(Number(d.getAttribute("rx")) > 0, "dot rx must be > 0");
-    assert.ok(Number(d.getAttribute("cx")) > 0, "dot cx must be > 0");
+    assert.ok(Number(dotValue(d,"rx")) > 0, "dot rx must be > 0");
+    assert.ok(Number(dotValue(d,"cx")) > 0, "dot cx must be > 0");
   }
-  assert.equal(Number(ellipses[3].getAttribute("rx")), 0, "4th dot hidden outside code");
+  assert.equal(Number(dotValue(ellipses[3],"rx")), 0, "4th dot hidden outside code");
   dispose();
 });
 
@@ -741,3 +741,10 @@ test("softEdges skips browser-parked turns and scans exactly once on return",()=
   dispose();
   toggle(false);assert.equal(hits,1);
 });
+
+function dotValue(dot, axis) {
+  const matrix = dot.getAttribute("transform").slice(7,-1).split(" ");
+  assert.equal(matrix.length,6);
+  assert.equal(dot.getAttribute("rx"),"1");
+  return matrix[axis==="cx" ? 4 : 0];
+}

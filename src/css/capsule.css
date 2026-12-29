@@ -28,7 +28,7 @@
   }
   .csp-wrap [data-capsule] > :is(.csp-tab,.csp-pill) {
     border-radius:calc(var(--cap-h) / 2)!important;corner-shape:round!important;
-    transition:color 140ms ease,opacity 140ms ease;
+    transition:opacity 140ms ease;
   }
   .csp-wrap [data-capsule] > :is(.csp-tab,.csp-pill).is-on {
     background:transparent!important;
@@ -55,12 +55,12 @@
 }
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
   :root[data-cs-motion="on"]:not([data-cs-paused],[data-claude-cse-motion-policy="quiet"],[data-cs-disabled~="feedback"]) .csp-wrap [data-capsule][data-glide]::before {
-    transition-property:translate,width,height,scale,background-color,box-shadow;
-    transition-duration:calc(360ms * var(--motion,1)),calc(360ms * var(--motion,1)),calc(360ms * var(--motion,1)),160ms,160ms,180ms;
+    transition-property:translate,scale;
+    transition-duration:calc(360ms * var(--motion,1)),160ms;
     transition-timing-function:cubic-bezier(.31,.08,.15,1);
   }
   :root[data-cs-motion="on"]:not([data-cs-paused],[data-claude-cse-motion-policy="quiet"],[data-cs-disabled~="feedback"]) .csp-wrap [data-capsule][data-cap-drag]::before {
-    transition:width 140ms cubic-bezier(.22,1,.36,1),height 140ms cubic-bezier(.22,1,.36,1),scale 150ms cubic-bezier(.22,1,.36,1),background-color 140ms ease,box-shadow 150ms ease;
+    transition:scale 150ms cubic-bezier(.22,1,.36,1);
     scale:1.015;
   }
 }

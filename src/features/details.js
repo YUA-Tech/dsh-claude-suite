@@ -141,6 +141,7 @@ export default function initDetails(cseModule, selectorsModule, streamModule) {
     usageStore,
     stream = null,
     spatial = null,
+    cssCompute,
   }) {
     const doc = env.document;
     if (typeof env.MutationObserver != "function" || !doc?.body) return;
@@ -312,44 +313,49 @@ export default function initDetails(cseModule, selectorsModule, streamModule) {
     function c() {
       (Y?.remove(), (Y = null));
     }
-    function d(se = null) {
-      ((b = 0),
-        !(!z || !r?.isConnected || (se && z.contains?.(se))) &&
-          cse.geometry.measure((ke) => {
-            const Oe = ke(r);
-            let i = 0,
-              innerHeight = env.innerHeight;
-            for (
-              let parentElement = r.parentElement;
-              parentElement && parentElement !== doc.body;
-              parentElement = parentElement.parentElement
-            ) {
-              if (!scrollPattern.test(v(parentElement).overflowY)) continue;
-              const M = ke(parentElement);
-              ((i = Math.max(i, M.top + parentElement.clientTop)),
-                (innerHeight = Math.min(innerHeight, M.top + parentElement.clientTop + parentElement.clientHeight)));
-            }
-            const F = innerHeight - Oe.bottom - 18,
-              O = Oe.top - i - 18,
-              n = F < 52 && O > F ? "above" : "below";
-            (cse.style.attribute(z, "data-side", n),
-              cse.style.property(
-                z,
-                "--csu-panel-space",
-                Math.max(0, n === "above" ? O : F) + "px",
-              ));
-          }));
+    let clips, observer;
+    function readSpace() {
+      if (!z || !r?.isConnected) return;
+      if (!clips) {
+        clips = [];
+        for (let p = r.parentElement; p && p !== doc.body; p = p.parentElement)
+          if (scrollPattern.test(v(p).overflowY)) clips.push(p);
+      }
+      const box = cse.geometry.rect(r);
+      let top = 0, bottom = env.innerHeight;
+      for (const p of clips) {
+        const edge = cse.geometry.rect(p).top + p.clientTop;
+        top = Math.max(top, edge);
+        bottom = Math.min(bottom, edge + p.clientHeight);
+      }
+      const below = bottom - box.bottom - 18, above = box.top - top - 18;
+      const up = below < 52 && above > below;
+      return [z, up ? "above" : "below", Math.max(0, up ? above : below) + "px"];
     }
-    function A(se = null) {
-      !z ||
-        !r?.isConnected ||
-        (se && z.contains?.(se)) ||
-        b ||
-        (b = cse.schedule(() => d(se), "read"));
+    function applySpace(next) {
+      b = 0;
+      if (!next || next[0] !== z) return;
+      cse.style.attribute(z, "data-side", next[1]);
+      cse.style.property(z, "--csu-panel-space", next[2]);
     }
-    const R = () => A(),
-      Z = (se) => A(se?.target?.nodeType ? se.target : null);
+    function A(source) {
+      if (z && !b && (!source || source === doc || source.contains?.(r)))
+        b = cse.schedulePipeline(readSpace, null, applySpace);
+    }
+    const R = () => { clips = null; A(); },
+      Z = event => A(event.target),
+      offTheme = cssCompute?.onInvalidate?.(R),
+      offActivity = cse.onActivity?.(paused => { if (!paused) R(); });
+    function observeAnchor() {
+      if (env.ResizeObserver) {
+        observer = new env.ResizeObserver(R);
+        observer.observe(r);
+      }
+      R();
+    }
     function fe(se = !1, ke = !0) {
+      observer?.disconnect();
+      observer = clips = null;
       const Oe = H,
         i = z;
       if (((z = null), (H = null), b && (cse.cancel(b), (b = 0)), i))
@@ -396,6 +402,7 @@ export default function initDetails(cseModule, selectorsModule, streamModule) {
             se.setAttribute("aria-expanded", "true"),
           se?.setAttribute("aria-controls", z.id),
           r.appendChild(z),
+          observeAnchor(),
           env.addEventListener("resize", R, {
             passive: !0,
           }),
@@ -427,7 +434,7 @@ export default function initDetails(cseModule, selectorsModule, streamModule) {
         (Oe.readOnly = !0),
         z.appendChild(Oe)),
         (Oe.value = se),
-        d(),
+        A(),
         Oe.focus({
           preventScroll: !0,
         }),
@@ -514,7 +521,7 @@ export default function initDetails(cseModule, selectorsModule, streamModule) {
           M.addEventListener("click", () => xe(w)),
           z.appendChild(M));
       }
-      (d(),
+      (A(),
         z.addEventListener("keydown", (event) => {
           if (
             event.target?.matches?.("textarea") ||
@@ -759,7 +766,7 @@ export default function initDetails(cseModule, selectorsModule, streamModule) {
       ne(),
       stream?.refresh(),
       () => {
-        (unsubChips?.(),
+        (offTheme?.(), offActivity?.(), unsubChips?.(),
           ze(),
           y(),
           stream?.setLegacyScan(null),

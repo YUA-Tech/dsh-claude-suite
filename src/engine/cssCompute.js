@@ -189,7 +189,9 @@ export default function initCssCompute(studio, commonModule, cssomModule) {
     function he(Q = !1, be = !1) {
       if (
         (v?.takeRecords?.()?.length && n(!0),
-        a?.takeRecords?.(),
+        // A synchronous theme invalidation may run before root attribute
+        // delivery. Never swallow a pending motion policy transition.
+        a?.takeRecords?.()?.length && studio.policy(l?.getAttribute?.("data-claude-cse-motion-policy")),
         !be &&
           !xe &&
           Ke.size === 0 &&

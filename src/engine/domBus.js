@@ -11,6 +11,8 @@ export default function initDomBus(cseModule, selectorsModule) {
     { MUTATION_CHAR } = cseModule,
     observedAttributes = [
       "data-chat-running",
+      "data-chat-following-tail",
+      "data-chat-node-key",
       "data-process-activity",
       "data-shimmer",
       "data-holding",

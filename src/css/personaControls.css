@@ -1,0 +1,58 @@
+/* These elements mount only with the deferred personalization panel. */
+.cs-studio .csp-actions{gap:6px}
+.cs-studio input[type=range]{max-width:48%;accent-color:var(--dsw-alias-brand-primary,#ad5539)}
+.cs-studio summary{cursor:pointer;padding-block:9px;font-weight:500}
+.cs-studio details+details{border-top:1px solid var(--cs-edge)}
+.cs-studio .csp-area{width:100%;box-sizing:border-box;font:12px/1.5 monospace}
+.csp-health{display:grid;gap:4px;margin-block:12px 4px;padding:10px 12px;border-radius:var(--claude-radius-sm,12px);corner-shape:var(--claude-corner-shape);background:var(--cs-surface)}
+.csp-health-title{margin:0 0 2px;font-size:12px;font-weight:600;letter-spacing:.02em}
+.csp-health-row{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.6}
+.csp-health-dot{flex:none;width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,currentColor 35%,transparent)}
+.csp-health-row[data-state="ok"] .csp-health-dot{background:var(--dsw-alias-state-success-primary,#479677)}
+.csp-health-row[data-state="degraded"] .csp-health-dot{background:var(--dsw-alias-state-error-primary,#c25b4e)}
+.csp-health-row[data-state="pending"] .csp-health-dot{background:var(--dsw-alias-brand-primary,#ad5539)}
+.csp-health-name{font-weight:500}
+.csp-health-state{color:color-mix(in srgb,currentColor 62%,transparent)}
+.csp-health-row[data-state="off"] .csp-health-dot{background:color-mix(in srgb,currentColor 28%,transparent)}
+.csp-health-row .csp-switch{margin-inline-start:auto}
+.csp-health-hint{margin:2px 0 0;font-size:11px;line-height:1.5;color:color-mix(in srgb,currentColor 55%,transparent)}
+.csp-health-missing{margin-inline-start:auto;font-size:11px;color:color-mix(in srgb,currentColor 55%,transparent);text-align:end}
+.csp-wrap{--csp-r:var(--claude-radius-lg,20px);--csp-rc:var(--claude-radius-sm,12px);--csp-line:var(--claude-edge-hairline,rgb(128 128 128/.2));display:flex;flex-direction:column;gap:14px;max-width:760px;container-type:inline-size}
+.csp-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:var(--csp-rc);corner-shape:var(--claude-corner-shape);background:var(--claude-solid-tile);box-shadow:var(--claude-depth-pill)}
+.csp-tab{flex:1 1 70px;border:0;border-radius:calc(var(--csp-rc) - 4px);padding:8px 12px;font:inherit;font-size:12px;font-weight:500;line-height:18px;color:var(--dsw-alias-label-secondary);background:transparent;cursor:pointer;white-space:nowrap}
+.csp-tab:hover{color:var(--dsw-alias-label-primary);background:var(--claude-solid-pill-hover)}
+.csp-tab.is-on{background:var(--claude-selection-fill);color:var(--dsw-alias-label-primary);box-shadow:var(--claude-depth-pill)}
+.csp-tab:focus-visible{outline:none;box-shadow:var(--claude-depth-focus)}
+.csp-tabpanel{display:flex;flex-direction:column;gap:12px}
+.csp-tabpanel[hidden]{display:none}
+.csp-card{display:flex;flex-direction:column;padding:4px 18px 10px;border:0;border-radius:var(--csp-r);corner-shape:var(--claude-corner-shape);background:var(--claude-solid-surface,var(--dsw-alias-settings-card-fill));box-shadow:var(--claude-depth-card)}
+.csp-head{padding:14px 0 10px}
+.csp-head h3{margin:0;font-size:14px;font-weight:600;letter-spacing:.01em;color:var(--dsw-alias-label-primary)}
+.csp-desc,.csp-note{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
+.csp-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2fr);align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--csp-line)}
+.csp-row>:last-child{justify-self:end}
+.csp-text{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
+.csp-lab{font-size:13px;font-weight:500;color:var(--dsw-alias-label-primary)}
+.csp-pills{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:2px;border:0;border-radius:var(--csp-rc);corner-shape:var(--claude-corner-shape);background:var(--claude-solid-tile);box-shadow:var(--claude-depth-pill)}
+.csp-pill{border:0;border-radius:calc(var(--csp-rc) - 2px);padding:4px 10px;font-size:12px;line-height:18px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.csp-pill,.csp-btn,.csp-tab{transition:none}
+.csp-pill:hover{color:var(--dsw-alias-label-primary);background:var(--claude-solid-pill-hover)}
+.csp-pill.is-on{background:var(--claude-selection-fill);color:var(--dsw-alias-label-primary);box-shadow:var(--claude-depth-pill)}
+.csp-row.csp-row-choice{grid-template-columns:minmax(0,1fr);gap:8px}
+.csp-row.csp-row-choice>.csp-text{gap:3px}
+.csp-row.csp-row-choice>.csp-pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:3px;justify-self:stretch;width:100%}
+.csp-row.csp-row-choice .csp-pill{padding:6px 10px;text-align:center}
+.csp-field,.csp-pre,.csp-btn{border:0;border-radius:var(--csp-rc);corner-shape:var(--claude-corner-shape);color:var(--dsw-alias-label-primary);background:var(--claude-solid-pill);box-shadow:var(--claude-depth-pill);font:inherit;font-size:12px}
+.csp-field{box-sizing:border-box;width:100%;padding:6px 10px}
+.csp-area{min-height:72px;resize:vertical;margin-bottom:8px}
+.csp-btn{padding:6px 14px;cursor:pointer}
+.csp-btn:hover{background:var(--claude-solid-pill-hover);box-shadow:var(--claude-depth-pill-hover)}
+.csp-wrap :is(.csp-tab,.csp-pill,.csp-switch,.csp-btn,.csp-field,summary):focus-visible{outline:none;box-shadow:var(--claude-depth-focus)}
+.csp-details,.csp-actions{padding:8px 0;border-top:1px solid var(--csp-line)}
+.csp-details summary{cursor:pointer;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.csp-pre{margin:8px 0 0;padding:10px;white-space:pre-wrap;word-break:break-word;line-height:17px}
+.csp-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.csp-model{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--csp-line);font-size:12px;color:var(--dsw-alias-label-primary)}
+.csp-model span{font-size:11px;color:var(--dsw-alias-label-tertiary)}
+@container (max-width:440px){.csp-row{grid-template-columns:1fr auto}.csp-row>.csp-pills,.csp-row>.csp-field{grid-column:1/-1;justify-self:stretch;justify-content:flex-start}.csp-row.csp-row-choice{grid-template-columns:minmax(0,1fr)}.csp-tab{padding:8px 4px}}
+@media(forced-colors:active){.csp-tabs,.csp-card,.csp-pills,.csp-switch,.csp-btn,.csp-field,.csp-pre{border-color:ButtonText}.csp-pill.is-on,.csp-tab.is-on{background:Highlight;color:HighlightText}}

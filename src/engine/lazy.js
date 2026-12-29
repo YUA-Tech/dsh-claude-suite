@@ -64,7 +64,11 @@ export default function initLazy(env, chunk, entrySrc = "") {
       /^\?\?(?:[^,&?]+,)*dsh-claude-suite\/client\.js(?:,[^,&?]+)*&rev=([a-zA-Z0-9._-]+)$/.exec(base.search);
     const page = revision && new URL(env.location.href);
     if (page && base.host === page.host && base.protocol === page.protocol) {
-      candidates.unshift("/plugins/dsh-claude-suite/client.lazy.js?rev=" + revision[1]);
+      // Web's combo route lists only declared client entries. Try the
+      // content-addressed chunk first, keeping desktop's pinned revision.
+      const sibling = "/plugins/dsh-claude-suite/client.lazy.js?rev=" + revision[1];
+      if (base.protocol === "dsh-app:") candidates.unshift(sibling);
+      else push(sibling);
     } else if (base.protocol === "http:" || base.protocol === "https:") {
       const resolved = new URL(chunk?.file || "client.lazy.js", base);
       if (resolved.origin === base.origin) push(resolved.href);
@@ -88,23 +92,23 @@ export default function initLazy(env, chunk, entrySrc = "") {
   // Startup subscribers share one paint barrier. Explicit intent still calls
   // ensure() directly. Hidden windows may not receive a frame.
   let startup = null, cancelStartup = null;
-  function afterPaint() {
-    if (state.promise || !env.requestAnimationFrame || !env.setTimeout) return ensure();
+  function afterPaint(clock = env) {
+    if (state.promise || !clock.requestAnimationFrame || !env.setTimeout) return ensure();
     if (startup) return startup;
     startup = new Promise(resolve => {
       let frame, timer, done = false;
       const finish = (load) => {
         if (done) return;
         done = true;
-        env.cancelAnimationFrame?.(frame);
+        clock.cancelAnimationFrame?.(frame);
         env.clearTimeout?.(timer);
         cancelStartup = null;
         resolve(load ? ensure() : null);
       };
       cancelStartup = () => finish(false);
       timer = env.setTimeout(() => finish(true), 150);
-      frame = env.requestAnimationFrame(() => {
-        if (!done) frame = env.requestAnimationFrame(() => finish(true));
+      frame = clock.requestAnimationFrame(() => {
+        if (!done) frame = clock.requestAnimationFrame(() => finish(true));
       });
     });
     return startup;

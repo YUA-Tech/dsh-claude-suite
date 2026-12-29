@@ -24,7 +24,7 @@ export function useSidebarDrag({
   reorderPin,
   React,
   updateScrollEdges,
-  visibleRows,
+  visibleCount,
   railOnly,
   density,
   selectMode,
@@ -85,30 +85,31 @@ export function useSidebarDrag({
         groups.find((node) => node.id === "pinned")?.items.map((node) => node.id) || [],
       );
       if (pinnedIds.size > 180 || !motionScale()) return;
-      list.setAttribute(DRAG_ATTR, "");
       const items = [];
       for (const node of list.children) {
         const attribute = node.getAttribute("data-csb-row");
         if (!pinnedIds.has(attribute)) continue;
         const row = node.querySelector(".csb-row");
+        const height = row && node.offsetHeight;
         row &&
-          node.offsetHeight > 0 &&
+          height > 0 &&
           items.push({
             id: attribute,
             node,
             row,
             top: node.offsetTop,
-            height: node.offsetHeight,
+            height,
           });
       }
       if (items.length !== pinnedIds.size || !items.some((node) => node.id === sessionId)) {
         list.removeAttribute(DRAG_ATTR);
         return;
       }
-      for (const node of rowAnimationsRef.current.values()) node.cancel();
-      rowAnimationsRef.current.clear();
       const gap = items.length > 1 ? Math.max(0, items[1].top - items[0].top - items[0].height) : 1,
         bounds = list.getBoundingClientRect();
+      for (const node of rowAnimationsRef.current.values()) node.cancel();
+      rowAnimationsRef.current.clear();
+      list.setAttribute(DRAG_ATTR, "");
       dragStateRef.current = {
         container: list,
         rect: bounds,
@@ -121,13 +122,26 @@ export function useSidebarDrag({
       };
       items.find((node) => node.id === sessionId).node.setAttribute("data-csb-drag-source", "");
     },
-    paintDragPreview = (frameTime) => {
-      dragFrameRef.current = null;
+    scheduleDrag = () => {
+      if (dragFrameRef.current !== null) return;
       const drag = dragStateRef.current;
-      if (!drag || !drag.inside || !dragIdRef.current || drag.clientY === null) return;
-      const bounds = drag.container.getBoundingClientRect();
+      const read = () => {
+        if (!drag || drag !== dragStateRef.current || !drag.inside || drag.container.isConnected === false) return null;
+        const bounds = drag.rect ??= drag.container.getBoundingClientRect();
+        return {drag, bounds, scrollTop:drag.container.scrollTop,
+          maxTop:Math.max(0,drag.container.scrollHeight - drag.container.clientHeight)};
+      };
+      dragFrameRef.current = (cse?.schedulePipeline
+        ? cse.schedulePipeline(read, null, paintDragPreview)
+        : clock.requestAnimationFrame(time => paintDragPreview(read(),time))) || null;
+    },
+    paintDragPreview = (snapshot, frameTime) => {
+      dragFrameRef.current = null;
+      if (!snapshot || snapshot.drag !== dragStateRef.current) return;
+      const {drag, bounds, scrollTop, maxTop} = snapshot;
+      if (!drag.inside || !dragIdRef.current || drag.clientY === null) return;
       if (((drag.rect = bounds), drag.clientY < bounds.top - 4 || drag.clientY > bounds.bottom + 4)) return;
-      const localY = drag.clientY - bounds.top + drag.container.scrollTop,
+      const localY = drag.clientY - bounds.top + scrollTop,
         first = drag.items[0],
         last = lastOf(drag.items);
       if (localY < first.top - 8 || localY > last.top + last.height + 8) {
@@ -155,16 +169,20 @@ export function useSidebarDrag({
             : fromBottom < edgeZone
               ? Math.ceil((edgeZone - fromBottom) / 3)
               : 0,
-        scrollTop = drag.container.scrollTop,
         elapsed =
           drag.lastFrame === null || !Number.isFinite(frameTime)
             ? 16.67
             : Math.max(0, Math.min(50, frameTime - drag.lastFrame));
       drag.lastFrame = Number.isFinite(frameTime) ? frameTime : null;
-      scrollStep && (drag.container.scrollTop += (Math.max(-10, Math.min(10, scrollStep)) * elapsed) / 16.67);
-      scrollStep &&
-        drag.container.scrollTop !== scrollTop &&
-        (dragFrameRef.current = clock.requestAnimationFrame(paintDragPreview));
+      if (scrollStep && (scrollStep > 0 ? scrollTop < maxTop - .5 : scrollTop > .5)) {
+        const next = Math.max(0, Math.min(maxTop,scrollTop + Math.sign(scrollStep) *
+          Math.max(1,Math.min(10,Math.abs(scrollStep)) * elapsed / 16.67)));
+        if (drag.lastTop === scrollTop && drag.lastWrite === next) return;
+        drag.lastTop = scrollTop;
+        drag.lastWrite = next;
+        drag.container.scrollTop = next;
+        scheduleDrag();
+      }
     },
     dragOver = (event) => {
       if (!canReorder || !dragIdRef.current || !dragStateRef.current) return;
@@ -182,7 +200,7 @@ export function useSidebarDrag({
       event.dataTransfer && (event.dataTransfer.dropEffect = "move");
       drag.clientY = event.clientY;
       drag.inside = true;
-      dragFrameRef.current === null && (dragFrameRef.current = clock.requestAnimationFrame(paintDragPreview));
+      scheduleDrag();
     },
     dropPinned = (event) => {
       if (!canReorder || !dragIdRef.current || !dragStateRef.current) return;
@@ -231,13 +249,20 @@ export function useSidebarDrag({
         for (const item of drag.items) item.row.style.removeProperty(DRAG_OFFSET);
       }
     };
-  React.useLayoutEffect(() => {
-    updateScrollEdges();
-  }, [visibleRows, railOnly, density, selectMode]);
+  const layoutKey = React.useMemo(() => buildDragLayoutKey(groups), [groups]),
+    renamingId = rename === null ? null : rename.id;
+  // Streaming session summaries replace the row array on every update.
+  // ResizeObserver delivers the initial edge measurement after layout,
+  // outside React's synchronous commit, and repeats it on real resizes.
   React.useEffect(() => {
     const list = listRef.current;
-    if (!list || typeof env.ResizeObserver != "function") return;
+    if (!list) return;
+    if (typeof env.ResizeObserver !== "function") {
+      updateScrollEdges();
+      return;
+    }
     const onResize = () => {
+        if (dragStateRef.current) dragStateRef.current.rect = null;
         !scrollStateRef.current.ready && list.clientHeight > 0 ? restoreScroll() : updateScrollEdges();
       },
       observer = new env.ResizeObserver(onResize);
@@ -249,9 +274,7 @@ export function useSidebarDrag({
         doc.fonts?.removeEventListener?.("loadingdone", updateScrollEdges);
       }
     );
-  }, [railOnly, scrollKey, collapsed, loadingSessions]);
-  const layoutKey = React.useMemo(() => buildDragLayoutKey(groups), [groups]),
-    renamingId = rename === null ? null : rename.id;
+  }, [layoutKey, visibleCount, folds, railOnly, scrollKey, collapsed, loadingSessions, density, selectMode, renamingId]);
   React.useEffect(() => {
     dragIdRef.current && cancelDrag();
   }, [layoutKey, folds, density, selectMode, railOnly, renamingId]);

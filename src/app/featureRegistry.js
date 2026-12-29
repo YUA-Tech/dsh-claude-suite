@@ -66,7 +66,7 @@ export function createFeatureRegistry({host,env,cse,contracts,toggles,lazy}) {
           if (current !== slot) slot.stop();
         }
         try {
-          if (deferred) lazy.afterPaint().then(start).catch(fail);
+          if (deferred) lazy.afterPaint(cse.frames?.sidebar).then(start).catch(fail);
           else start();
         } catch (error) { fail(error); }
       }

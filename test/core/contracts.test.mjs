@@ -241,11 +241,11 @@ test("on-demand inspection distinguishes absent anchors and selector failures", 
   }});
   const rows = new Map(groups.flatMap(group => group.rows.map(row => [row.selector, row.state])));
   assert.equal(rows.size, groups.reduce((count, group) => count + group.rows.length, 0));
-  // The panel advertises "56 key anchors"; a dead selector added here would
+  // The panel advertises "59 key anchors"; a dead selector added here would
   // inflate that number without ever matching, so pin both directions.
-  assert.equal(rows.size, 56);
+  assert.equal(rows.size, 59);
   assert.equal(rows.has("[data-windows-menu]"), false);
-  for (const selector of ["[data-permission-prompt]", "[data-sidebar-toggle]", "[data-global-panel]", '[class*="_headerUtilities"]', '[data-chat-flow-kind="assistant-step"]', "[data-chat-node-key]", "[data-connector-page]", "[data-approval-key]"])
+  for (const selector of ["[data-permission-prompt]", "[data-sidebar-toggle]", "[data-global-panel]", '[class*="_headerUtilities"]', '[data-chat-flow-kind="assistant-step"]', "[data-chat-node-key]", "[data-chat-flow]", "[data-chat-turn-spacer]", "[data-chat-following-tail]", "[data-connector-page]", "[data-approval-key]"])
     assert.equal(rows.get(selector), "–");
   assert.equal(rows.get("[data-chat-running]"), "!");
   assert.equal(rows.get("[data-composer-input]"), "✓");

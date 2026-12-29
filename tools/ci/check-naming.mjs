@@ -7,7 +7,7 @@ import { join } from "node:path";
 // `const a = 1`, `let e`, `function f() {}`. Destructuring and rest patterns do
 // not match because the next character is `{`, `[` or `.`, not a name.
 const DECLARATION = /\b(?:const|let|var|function)\s+([A-Za-z_$])[A-Za-z0-9_$]?\b/g;
-const CEILING = 1641;
+const CEILING = 1550;
 // Files already written with full names must stay that way.
 const CLEAN_FILES = [
   "src/usage/tokenWriter.js",

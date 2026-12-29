@@ -57,14 +57,32 @@ test("lockfile, client and build ID follow the package version", () => {
   );
 });
 
-test("both READMEs link to packaged documents and the same desktop screenshots", () => {
-  const raw = "https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/main/";
+test("both READMEs point to this version's GitHub release and installable files", () => {
+  const releases = "https://github.com/YUA-Tech/dsh-claude-suite/releases";
+  const tag = "install-" + pkg.version;
+  const download = releases + "/download/" + tag + "/";
+  const installer = pkg.name + "-" + pkg.version + ".tgz";
+  const source = pkg.name + "-src-" + pkg.version + ".tar.gz";
+  for (const file of ["README.md", "README.en.md"]) {
+    const page = read(file);
+    assert.ok(page.includes("(" + releases + "/tag/" + tag + ")"), file);
+    for (const name of [installer, source, "RELEASE.txt"])
+      assert.ok(page.includes("(" + download + name + ")"), file + ": " + name);
+    assert.ok(page.includes("npm install " + download + installer), file);
+    assert.ok(page.includes("npm install ./" + installer), file);
+    assert.ok(page.includes("BUILD.json"), file);
+  }
+});
+
+test("both READMEs link to packaged documents and versioned screenshots", () => {
+  const raw = "https://raw.githubusercontent.com/YUA-Tech/dsh-claude-suite/install-" + pkg.version + "/";
   const screenshots = fs.readdirSync(new URL("docs/screenshots/", root)).filter(name => name.endsWith(".png"));
-  for (const required of ["01-home", "02-sidebar", "03-heatmap", "04-motion-studio", "zh", "en"])
+  for (const required of ["01-home", "02-sidebar", "03-heatmap", "04-motion-studio", "zh", "en", "view-options-dark", "view-options-light"])
     assert.ok(screenshots.includes(required + ".png"), required);
   for (const file of ["README.md", "README.en.md"]) {
     const page = read(file);
     assert.ok(pkg.files.includes(file));
+    assert.ok(page.includes(raw + "icon.svg"), file);
     for (const name of screenshots)
       assert.ok(page.includes("(" + raw + "docs/screenshots/" + name + ")"), file + ": " + name);
     for (const [, link] of page.matchAll(/(?:\]\(|(?:href|src)=")([^")]+)[")]/g)) {

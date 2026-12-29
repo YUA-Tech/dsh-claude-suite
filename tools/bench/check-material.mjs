@@ -89,14 +89,12 @@ try {
     const shadow=el=>getComputedStyle(el).boxShadow;
     const rest=await node.evaluate(shadow);
     await node.hover();
-    const middle=await node.evaluate(el=>{
-      const tween=el.getAnimations().find(a=>a.transitionProperty==="box-shadow");
-      if(!tween) throw Error("Missing shadow transition on "+el.className);
-      tween.pause();
-      tween.currentTime=tween.effect.getTiming().duration/2;
-      return getComputedStyle(el).boxShadow;
-    });
-    assert.notEqual(middle,rest);
+    const hover=await node.evaluate(el=>({
+      animated:el.getAnimations().some(a=>a.transitionProperty==="box-shadow"),
+      shadow:getComputedStyle(el).boxShadow
+    }));
+    assert.equal(hover.animated,false);
+    assert.notEqual(hover.shadow,rest);
     await page.mouse.move(0,0);
     await node.evaluate(el=>Promise.all(el.getAnimations().filter(a=>a.transitionProperty==="box-shadow").map(a=>a.finished)));
     assert.equal(await node.evaluate(shadow),rest);
@@ -110,6 +108,10 @@ try {
     pane.dataset.claudeCascade="first waiting";
     const chip=pane.querySelector("button"), composer=pane.querySelector("[data-composer-card]");
     const results={};
+    const input=document.createElement("textarea");
+    composer.append(input);
+    input.focus({preventScroll:true});
+    results.keyboard=document.activeElement===input && getComputedStyle(composer).clipPath==="none";
     chip.focus();
     results.focus=getComputedStyle(chip).opacity;
     chip.blur();
@@ -126,14 +128,14 @@ try {
     pane.remove();
     return results;
   });
-  assert.deepEqual(snapshot,{focus:"1",ready:["1","1"],quiet:["1","1"],off:["1","1"],properties:"background-color, color, box-shadow, transform"});
+  assert.deepEqual(snapshot,{keyboard:true,focus:"1",ready:["1","1"],quiet:["1","1"],off:["1","1"],properties:"transform"});
   await page.emulateMedia({forcedColors:"active"});
   assert.equal((await page.locator(".csu-chip").evaluate(inspect)).gradient,false);
   const touch=await browser.newPage({hasTouch:true,viewport:{width:900,height:800}});
   await touch.setContent(`<main id="root"><section class="_composerHero"><div class="csu-chips">
     <div class="csu-chip-row"><button class="csu-chip"><span>${"LongLabel".repeat(9)}</span></button></div>
     <aside class="csu-prompts"><button class="csu-prompt"><span class="csu-prompt-text">${"无空格".repeat(30)}</span></button></aside>
-    </div></section><div data-streaming><p>Streaming</p></div><button class="cs-stream-follow"><i class="cs-stream-follow-dot"></i></button></main>`);
+    </div></section><div data-streaming data-cs-tail-mask><p>Streaming</p></div><button class="cs-stream-follow"><i class="cs-stream-follow-dot"></i></button></main>`);
   await touch.addStyleTag({content:await page.evaluate(()=>theme.default)});
   for(const width of [240,320,420,640]){
     const metrics=await touch.evaluate(width=>{
@@ -147,10 +149,10 @@ try {
     const read=selector=>getComputedStyle(document.querySelector(selector));
     const mask=read("p").maskImage;
     document.documentElement.dataset.claudeCseMotionPolicy="limited";
-    const limited=[read("p").maskImage,read(".csu-chip").transitionDuration.split(", ")[2]];
+    const limited=[read("p").maskImage,read(".csu-chip").transitionProperty.includes("box-shadow")];
     document.documentElement.dataset.claudeCseMotionPolicy="quiet";
     return [mask!=="none",...limited,read(".cs-stream-follow-dot").animationName,read(".csu-prompts").animationName];
   });
-  assert.deepEqual(policies,[true,"none","0s","none","none"]);
+  assert.deepEqual(policies,[true,"none",false,"none","none"]);
   console.log("Material, motion, touch and narrow container checks passed");
 } finally {await browser.close()}

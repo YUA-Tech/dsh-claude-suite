@@ -5,7 +5,7 @@ import initPersona from "../../src/features/persona.js";
 import initPreferences from "../../src/features/preferences.js";
 
 const persona = readFileSync("src/features/persona.js", "utf8");
-const motion = readFileSync("src/css/motion.css", "utf8");
+const controls = readFileSync("src/css/personaControls.css", "utf8");
 
 const tabs = [
   ["appearance", "外观"],
@@ -41,10 +41,10 @@ test("tab switching is local, keyboard accessible, and does not replace the sett
 
 test("choice rows use label-above full-width segmented controls like the reference pane", () => {
   assert.match(persona, /"csp-row-choice"/);
-  assert.match(motion, /\.csp-row\.csp-row-choice>\.csp-pills\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(72px,1fr\)\)/);
-  assert.match(motion, /\.csp-tabs\{[^}]*display:flex/);
-  assert.match(motion, /\.csp-tab\.is-on\{[^}]*background:var\(--claude-selection-fill\)/);
-  assert.match(motion, /\.csp-tabpanel\[hidden\]\{display:none\}/);
+  assert.match(controls, /\.csp-row\.csp-row-choice>\.csp-pills\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(72px,1fr\)\)/);
+  assert.match(controls, /\.csp-tabs\{[^}]*display:flex/);
+  assert.match(controls, /\.csp-tab\.is-on\{[^}]*background:var\(--claude-selection-fill\)/);
+  assert.match(controls, /\.csp-tabpanel\[hidden\]\{display:none\}/);
 });
 
 function createPersonaHarness() {

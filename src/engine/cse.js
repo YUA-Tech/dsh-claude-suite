@@ -1,3 +1,4 @@
+import { createDesktopClock } from "./desktopClock.js";
 import { safeCloneNode } from './clonePolicy.js';
 import { MUTATION_CHILD, MUTATION_ATTR, MUTATION_CHAR, MUTATION_ALL, listenerMask, createDispatcher } from './mutations.js';
 
@@ -48,6 +49,7 @@ export default function initCse(
         deferredTasks: 0,
         forcedLowTasks: 0,
         lateLowFrames: 0,
+        inputFrames: 0,
         taskErrors: 0,
         frameMs: 0,
         maxFrameMs: 0,
@@ -82,16 +84,15 @@ export default function initCse(
       pending = queues(),
       running = queues();
     function queues() {
-      return {read:new Map(), pipeline:new Map(), mixed:new Map(), low:new Map()};
+      return {read:new Map(), pipeline:new Map(), input:new Map(), mixed:new Map(), low:new Map()};
     }
     function size(q) {
-      return q.read.size + q.pipeline.size + q.mixed.size + q.low.size;
+      return q.read.size + q.pipeline.size + q.input.size + q.mixed.size + q.low.size;
     }
     function remove(q,id) {
-      return q.mixed.delete(id) || q.pipeline.delete(id) || q.read.delete(id) || q.low.delete(id);
+      return q.input.delete(id) || q.mixed.delete(id) || q.pipeline.delete(id) || q.read.delete(id) || q.low.delete(id);
     }
-    const d = new Map(), standalone = new Map(),
-      A = [],
+    const A = [],
       intervals = [],
       R = new Map();
     let frameSerial = 0, cursor = 0, Z = 0.015,
@@ -101,7 +102,17 @@ export default function initCse(
       Te = 0,
       $e = !1;
     const enabled = () => t && o !== "off",
-      motion = createMotionCore(r, () => o, z),
+      activity = new Set(),
+      clock = createDesktopClock(r, paused => {
+        L = null;
+        $e = false;
+        geometry.invalidate();
+        motion.refresh?.();
+        for (const fn of [...activity]) {
+          try { fn(paused); } catch (error) { H(error); }
+        }
+      }),
+      motion = createMotionCore(r, () => o, z, clock.paused),
       geometry = createGeometryCore(enabled, r),
       style = createStyleCore(enabled, geometry.invalidate),
       resources = createResourceCore(H),
@@ -119,7 +130,7 @@ export default function initCse(
     for (const name of ["stream","process","icons","sidebar","switches"]) {
       frames[name] = {
         requestAnimationFrame(fn) {
-          const id = schedule(fn);
+          const id = schedule(fn, name === "switches" || name === "sidebar" ? "input" : "mixed");
           if (id) submitted[name]++;
           return id;
         },
@@ -177,6 +188,7 @@ export default function initCse(
         style.reset(),
         geometry.reset());
       try {
+        clock.start();
         motion.start();
       } catch (error) {
         throw (stop(), error);
@@ -196,15 +208,12 @@ export default function initCse(
     function stop() {
       if (u) return;
       ((u = !0), (t = !1), b++);
-      const we = y,
-        Me = [...d.values()];
       ((y = null),
         Object.values(pending).forEach(q => q.clear()),
         Object.values(running).forEach(q => q.clear()),
-        standalone.clear(),
         modeListeners.clear(),
+        activity.clear(),
         geometry.endFrame(),
-        d.clear(),
         (L = null),
         (A.length = intervals.length = cursor = 0),
         ($e = !1),
@@ -217,9 +226,7 @@ export default function initCse(
         }
       };
       try {
-        we && Ne(() => r.cancelAnimationFrame(we.handle));
-        for (const Ue of Me) Ne(() => r.cancelAnimationFrame(Ue));
-        (Ne(() => motion.stop()), Ne(() => resources.stop()));
+        (Ne(clock.stop), Ne(() => motion.stop()), Ne(() => resources.stop()));
         try {
           r[at] === Ke && delete r[at];
         } catch {}
@@ -245,6 +252,7 @@ export default function initCse(
         version,
         active: t,
         mode: o,
+        desktop: clock.snapshot(),
         frameRequests: {...submitted},
         load: load(),
         capabilities: {
@@ -254,7 +262,7 @@ export default function initCse(
         lowPending: pending.low.size + running.low.size,
         frameIntervalMs: +fe.toFixed(2),
         estimatedCloneMsPerNode: +Z.toFixed(5),
-        pendingTasks: size(pending) + size(running) + standalone.size + d.size,
+        pendingTasks: size(pending) + size(running),
         motion: motion.snapshot(),
         style: style.snapshot(),
         geometry: geometry.snapshot(),
@@ -274,46 +282,18 @@ export default function initCse(
     }
     function F() {
       if (y) return;
-      const we = b,
-        Me = {
-          handle: null,
-        };
-      y = Me;
-      try {
-        Me.handle = r.requestAnimationFrame((Ne) => {
-          we === b && y === Me && runFrame(Ne);
-        });
-      } catch (error) {
-        throw (y === Me && (y = null), error);
-      }
+      y = true;
+      try { clock.request(runFrame); }
+      catch (error) { y = null; throw error; }
     }
     function schedule(we, Me = "mixed", Ne = null) {
-      if (!t || typeof we != "function" || !T.raf) return 0;
+      if (!t || clock.paused() || typeof we != "function" || !T.raf) return 0;
       const Ue = ++x;
-      if (!enabled()) {
-        const mt = b;
-        return (
-          d.set(
-            Ue,
-            r.requestAnimationFrame((Ce) => {
-              if (!(mt !== b || !d.delete(Ue) || !t)) {
-                Ne &&
-                  standalone.set(Ue, {
-                    pipeline: Ne,
-                  });
-                try {
-                  C(we, Ce);
-                } finally {
-                  standalone.delete(Ue);
-                }
-              }
-            }),
-          ),
-          Ue
-        );
-      }
+      // Off disables budgeting and caching, while retaining a single
+      // cancellable transport and the same read/commit barriers.
       const queue = Ne ? pending.pipeline :
-        Me === "read" ? pending.read : Me === "low" ? pending.low : pending.mixed;
+        Me === "read" ? pending.read : Me === "input" ? pending.input :
+          Me === "low" ? pending.low : pending.mixed;
       queue.set(Ue, Ne ? {id:Ue, pipeline:Ne, value:undefined} :
         {id:Ue, fn:we, queuedAt:frameSerial});
       try {
@@ -325,23 +305,11 @@ export default function initCse(
     }
     function schedulePipeline(we, Me, Ne) {
       if (typeof we != "function" || typeof Ne != "function") return 0;
-      const Ue = typeof Me == "function" ? Me : (mt) => mt,
-        ut = schedule(
-          enabled() ? we : (mt) => {
-            const Ce = b,
-              E = we(mt);
-            if (Ce !== b || !t || !standalone.has(ut)) return;
-            const k = Ue(E, mt);
-            Ce === b && t && standalone.has(ut) && Ne(k, mt);
-          },
-          "pipeline",
-          {
-            measure: we,
-            compute: Ue,
-            mutate: Ne,
-          },
-        );
-      return ut;
+      return schedule(we, "pipeline", {
+        measure:we,
+        compute:typeof Me === "function" ? Me : value => value,
+        mutate:Ne,
+      });
     }
     // Promote a delayed refresh without a second RAF or a new task id.
     function promote(id) {
@@ -352,29 +320,18 @@ export default function initCse(
       return true;
     }
     function cancel(we) {
-      const Me = d.get(we),
-        Ne = d.delete(we);
-      if ((remove(pending,we), remove(running,we), standalone.delete(we), Ne))
-        try {
-          r.cancelAnimationFrame(Me);
-        } catch (error) {
-          H(error);
-        }
+      remove(pending,we);
+      remove(running,we);
       if (y && !size(pending)) {
-        const Ue = y;
         y = null;
-        try {
-          r.cancelAnimationFrame(Ue.handle);
-        } catch (error) {
-          H(error);
-        }
+        clock.cancel();
       }
     }
     function runFrame(we) {
-      if (((y = null), !t)) return;
+      if (((y = null), !t || clock.paused())) return;
       frameSerial++;
       const Me = L === null ? 0 : we - L,
-        Ne = $e && Me > 0 && Me < 1e3 ? Me : 0;
+        Ne = $e && !clock.idle() && Me > 0 && Me < 1e3 ? Me : 0;
       if (
         ((L = we),
         r.document?.visibilityState !== "hidden" &&
@@ -445,6 +402,16 @@ export default function initCse(
           if (ut !== b) return;
         }
       }
+      // Preserve read/compute/write ordering. Gesture feedback runs before
+      // stream and ornament work even if the latter was requested first.
+      const interactive = batch.input.size > 0;
+      if (interactive) K.inputFrames++;
+      for (const task of batch.input.values()) {
+        batch.input.delete(task.id);
+        K.tasks++;
+        C(task.fn,we);
+        if (ut !== b) return;
+      }
       for (const task of batch.mixed.values()) {
         batch.mixed.delete(task.id);
         K.tasks++;
@@ -453,8 +420,8 @@ export default function initCse(
       }
       if (batch.low.size) {
         // Sample once per batch, including work queued before a mode change.
-        // Off drains the old queue once. New tasks already use native RAF.
-        const policy = lowPolicy();
+        // Off drains without a budget.
+        const policy = interactive && enabled() && o !== "quality" ? economy : lowPolicy();
         const lag = Number.isFinite(we) ? Math.max(0, Ue - we) : 0;
         const available = policy ? Math.max(0, fe * policy.cutoff - lag) : Infinity;
         const deadline = policy ? Ue + Math.min(fe * policy.share, available) : Infinity;
@@ -595,6 +562,11 @@ export default function initCse(
       schedule,
       frames,
       load,
+      paused: clock.paused,
+      onActivity(fn) {
+        activity.add(fn);
+        return () => activity.delete(fn);
+      },
       schedulePipeline,
       promote,
       cancel,

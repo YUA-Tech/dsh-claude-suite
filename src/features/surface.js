@@ -46,7 +46,7 @@ export default function initSurface(
     r = visualRectFromPose,
     z = projectRectPose,
     Y = ({ opacity: b, scale: u, x: t = 0, y: o = 0 }) => ({
-      opacity: b,
+      ...(b == null ? {} : {opacity:b}),
       translate: `${t.toFixed(2)}px ${o.toFixed(2)}px`,
       scale: `${u.toFixed(4)}`,
     }),
@@ -80,7 +80,7 @@ export default function initSurface(
             : null,
       de = (S) => (x ? x.rectOf(S) : ne(S));
     function ne(S) {
-      if (!S?.isConnected || !S.getClientRects().length) return null;
+      if (!S?.isConnected) return null;
       const W = t.geometry?.rect
           ? t.geometry.rect(S)
           : S.getBoundingClientRect(),
@@ -172,7 +172,6 @@ export default function initSurface(
             boxSizing: "border-box",
             overflow: "hidden",
             contain: "layout paint",
-            willChange: "transform, opacity, translate, scale",
             backfaceVisibility: "hidden",
             transform: "none",
             translate: "none",
@@ -200,7 +199,7 @@ export default function initSurface(
             ? S.style.setProperty("--claude-cross-origin", W.value, W.priority)
             : S.style.removeProperty("--claude-cross-origin")));
     }
-    function spatialOrigin(S) {
+    function spatialOrigin(S, writes = null) {
       if (S.matches(MODEL_PICKER) && S.isConnected) {
         for (const st of document.querySelectorAll(
           'button[aria-controls][aria-expanded="true"]',
@@ -289,8 +288,10 @@ export default function initSurface(
             applied: be,
           }),
           fe.set(S, We)),
+        (We.trigger = Q.trigger),
         (We.applied = be),
-        t.style.property(S, "--claude-cross-origin", be),
+        writes ? writes.push([S, "--claude-cross-origin", be]) :
+          t.style.property(S, "--claude-cross-origin", be),
         Q.trigger
       );
     }
@@ -316,44 +317,66 @@ export default function initSurface(
       W === "model"
         ? S.querySelector(':scope > [class*="_groups"]')
         : S.querySelector(':scope > [class*="_viewport"]');
-    function Oe(S, W, ce) {
+    function Oe(S, W, ce, writes) {
       const Ae = de(W);
       if (!ce || !Ae) return;
       const Ge = Math.abs(ce.bottom - Ae.top) < Math.abs(ce.top - Ae.bottom),
         pt = Math.max(0, Math.min(ce.width, G(Ae) - ce.left));
       return (
-        t.style.property(
-          S,
-          "--claude-picker-origin",
-          `${pt}px ${Ge ? "bottom" : "top"}`,
-        ),
+        writes ? writes.push([S, "--claude-picker-origin", `${pt}px ${Ge ? "bottom" : "top"}`]) :
+          t.style.property(S, "--claude-picker-origin", `${pt}px ${Ge ? "bottom" : "top"}`),
         Ge ? 5 : -5
       );
     }
-    function i(S, W) {
+    function i(S, W, writes) {
       ((W.rect = de(S) || W.rect),
         W.kind &&
           W.trigger &&
-          (W.offset = Oe(S, W.trigger, W.rect) ?? W.offset),
-        (W.origin = l(S).transformOrigin),
+          (W.offset = Oe(S, W.trigger, W.rect, writes) ?? W.offset),
+        (!writes || !W.origin) && (W.origin = l(S).transformOrigin),
         W.kind && (W.scroll = ke(S, W.kind)?.scrollTop || 0),
         W.kind === "model" && (W.children = Array.from(S.children)));
     }
-    function C() {
-      ((Te = 0),
-        !$e &&
-          t.geometry.measure(() => {
-            for (const S of [...fe.keys()])
-              S.isConnected ? spatialOrigin(S) : Re(S);
-            for (const [S, W] of [...d, ...R])
-              W.animation ||
-                (R.has(S) && S.isConnected
-                  ? i(S, W)
-                  : (W.rect = de(S) || W.rect));
-          }));
+    function readSurfaces() {
+      const writes = [];
+      if ($e) return writes;
+      for (const panel of fe.keys()) {
+        if (panel.isConnected) spatialOrigin(panel, writes);
+        else writes.push([panel]);
+      }
+      for (const [panel, state] of d) {
+        if (!state.animation) state.rect = de(panel) || state.rect;
+      }
+      for (const [panel, state] of R) {
+        if (!state.animation && panel.isConnected) i(panel, state, writes);
+      }
+      return writes;
+    }
+    function commitSurfaces(writes) {
+      Te = 0;
+      if ($e) return;
+      for (const [panel, key, value] of writes) {
+        if (!key) Re(panel);
+        else if (panel.isConnected) t.style.property(panel, key, value);
+      }
     }
     function F() {
-      !$e && !Te && (d.size || R.size || fe.size) && (Te = t.schedule(C));
+      if (!$e && !Te && (d.size || R.size || fe.size))
+        Te = t.schedulePipeline(readSurfaces, null, commitSurfaces);
+    }
+    function onScroll(target) {
+      const source = target?.target ?? target;
+      if (source === document) return F();
+      // Scrolling the menu itself changes its saved offset only. A distant
+      // conversation cannot displace an anchor in a fixed sidebar.
+      for (const [panel, state] of R) {
+        if (source === panel || panel.contains(source)) {
+          if (state.kind) state.scroll = ke(panel, state.kind)?.scrollTop || 0;
+        } else if (source?.contains?.(panel) || (state.trigger && source?.contains?.(state.trigger))) return F();
+      }
+      for (const [panel, origin] of fe)
+        if (source?.contains?.(panel) || (origin.trigger && source?.contains?.(origin.trigger))) return F();
+      for (const panel of d.keys()) if (source?.contains?.(panel)) return F();
     }
     const O =
         typeof u.ResizeObserver == "function"
@@ -571,14 +594,12 @@ export default function initSurface(
     }
     function He(S, W, ce, Ae, Ge, pt = "claude-popup-enter", Q = null) {
       W.track = t.motion.poseTransition(ce, X, Ae, Ge, Q);
-      const willChange = S.style.willChange;
-      S.style.willChange = "translate, scale, opacity";
       let We;
       try {
         We = et(
           "popup",
           S,
-          H(W.track, (vt) => Y(vt)),
+          H(W.track, ({x,y,scale}) => Y({x,y,scale})),
           {
             id: pt,
             ...W.track.timing,
@@ -586,7 +607,7 @@ export default function initSurface(
           },
         );
       } catch {
-        ((S.style.willChange = willChange), (W.animation = null), (W.track = null));
+        ((W.animation = null), (W.track = null));
         return;
       }
       W.animation = We;
@@ -595,10 +616,8 @@ export default function initSurface(
           ((W.animation = null),
             (W.track = null),
             We.cancel(),
-            (S.style.willChange = willChange),
             S.isConnected && i(S, W));
-        } else if (!W.animation) {
-          S.style.willChange = willChange;
+
         }
       };
       We.finished.then(st, st);
@@ -855,12 +874,10 @@ export default function initSurface(
             [
               {
                 opacity: be.opacity,
-                filter: "blur(0px)",
                 translate: "0 0",
               },
               {
                 opacity: 0,
-                filter: "blur(2px)",
                 translate: `${-Q * 4}px 0`,
               },
             ],
@@ -1124,7 +1141,7 @@ export default function initSurface(
         (We.veilStart = pt?.veil ?? 0),
         (We.contentStart = pt?.content ?? 0));
       try {
-        ((We.animation = et("surface", S, H(We.track, v), {
+        ((We.animation = et("surface", S, H(We.track, pose => ({transform:v(pose).transform})), {
           id: "claude-surface-enter",
           ...We.track.timing,
           fill: "both",
@@ -1136,31 +1153,8 @@ export default function initSurface(
             isSet ? Be * 0.92 : Ge.veil * Ge.factor,
             eSoft,
           )));
-        const Mt = pt ? 0 : Be * (isSet ? 0.18 : 0.27),
-          cDur = isSet && !pt ? Be * 0.72 : Be - Mt;
-        for (const yt of S.children) {
-          if (!t.motion.allowDecoration()) break;
-          We.contentAnimations.push(
-            et(
-              "surface-content",
-              yt,
-              [
-                {
-                  opacity: We.contentStart,
-                },
-                {
-                  opacity: 1,
-                },
-              ],
-              {
-                delay: Mt,
-                duration: cDur,
-                easing: eSoft,
-                fill: "both",
-              },
-            ),
-          );
-        }
+        // A host dialog can contain glass at any depth. Only transform the
+        // live surface. The sibling backdrop owns its separate opacity track.
         const animation = We.animation,
           Ee = () => {
             We.animation === animation && mt(We);
@@ -1357,13 +1351,14 @@ export default function initSurface(
       F();
     }
     (c.listen(document, "pointerdown", Me, !0), c.listen(document, "click", Ne, !0));
-    if (x?.onScroll) c.own(x.onScroll(F));
-    else c.listen(document, "scroll", F, {capture:true, passive:true});
+    if (x?.onScroll) c.own(x.onScroll(onScroll));
+    else c.listen(document, "scroll", onScroll, {capture:true, passive:true});
     c.own(studio.subscribe(() => {
       if (studio.blocked("surface")) oe();
     }));
     c.own(b.onReset(oe));
     if (x) c.own(x.onLayoutShift(F));
+    if (t.onActivity) c.own(t.onActivity(paused => { if (!paused) F(); }));
     c.own(
         o.subscribe(
           (S) => {

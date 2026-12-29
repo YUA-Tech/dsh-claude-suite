@@ -47,6 +47,7 @@ export default function initActions(commonModule, sidebarMenuOpeners) {
     return typeof reason == "string" && hasOwn(failureMessages, reason) ? failureMessages[reason] : "deleteFailed";
   }
   function createSidebarActions({
+    cse,
     ctx,
     env,
     getSessions,
@@ -286,7 +287,7 @@ export default function initActions(commonModule, sidebarMenuOpeners) {
                   0) > 0) && actions.newSession(),
               noticeSource.set(gone ? "deleteGone" : leftover ? "deleteSuccessLeftover" : "deleteSuccess"));
           }
-          env.requestAnimationFrame?.(() => {
+          (cse?.frames?.sidebar ?? env).requestAnimationFrame?.(() => {
             if (
               doc.activeElement &&
               doc.activeElement !== doc.body &&

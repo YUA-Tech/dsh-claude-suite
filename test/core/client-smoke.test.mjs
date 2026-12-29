@@ -50,12 +50,12 @@ test('sidebar settings and scroll memory stay usable when browser storage access
   const key = storage.scrollViewKey('time', 'all', 'hide', false);
   const memory = new Map([[key, { top: 24, anchors: [] }]]);
   assert.doesNotThrow(() => storage.saveSidebarPrefs('tree', ['a'], 'compact', blocked));
-  assert.equal(storage.readSidebarPrefs(blocked).view, 'time');
+  assert.equal(storage.readSidebarPrefs(blocked).view, 'projects');
   assert.doesNotThrow(() => storage.saveScrollMemory(memory, blocked));
   assert.equal(storage.readScrollMemory(blocked).size, 0);
   storage.saveSidebarPrefs('tree', ['a'], 'compact', env);
   storage.saveScrollMemory(memory, env);
-  assert.equal(storage.readSidebarPrefs(env).view, 'projects');
+  assert.equal(storage.readSidebarPrefs(env).view, 'tree');
   assert.equal(storage.readSidebarPrefs(env).order[0], 'a');
   assert.equal(storage.readScrollMemory(env).get(key).top, 24);
 });

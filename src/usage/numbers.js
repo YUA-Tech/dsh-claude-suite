@@ -371,10 +371,10 @@ export default function initNumbers(studio, poseModule) {
               strip,
               [
                 {
-                  width: width.toFixed(2) + "px",
+                  transform: "scaleX(" + (width / Math.max(1,w)) + ")",
                 },
                 {
-                  width: w.toFixed(2) + "px",
+                  transform: "none",
                 },
               ],
               {
@@ -594,10 +594,10 @@ export default function initNumbers(studio, poseModule) {
             s,
             [
               {
-                height: a + "px",
+                transform: "scaleY(" + (a / Math.max(1,r)) + ")",
               },
               {
-                height: r + "px",
+                transform: "none",
               },
             ],
             210,
@@ -642,62 +642,11 @@ export default function initNumbers(studio, poseModule) {
         if (!v || studio.blocked("heat") || !X(s)) return;
         const b = m(),
           u = _((c) => c(s).height);
-        if (Math.abs(u - v.height) >= 1)
-          if (J?.motion?.poseTransition && Number.isFinite(v.heightVelocity)) {
-            const c = J.motion.poseTransition(
-                {
-                  y: v.height,
-                },
-                {
-                  y: u,
-                },
-                220 * b,
-                Le,
-                {
-                  y: Math.max(-2.4, Math.min(2.4, v.heightVelocity)),
-                },
-              ),
-              d = c.poses.map((A, R) => ({
-                height: `${Math.max(0, A.y).toFixed(2)}px`,
-                offset: c.offsets[R],
-              }));
-            q("range-size", s, d, 220, Le, c.timing) && (f = c);
-          } else {
-            const c = {
-              poses: [
-                {
-                  y: v.height,
-                },
-                {
-                  y: u,
-                },
-              ],
-              offsets: [0, 1],
-              timing: {
-                duration: 220 * b,
-                easing: Le,
-              },
-              physical: !1,
-            };
-            q(
-              "range-size",
-              s,
-              [
-                {
-                  height: v.height + "px",
-                },
-                {
-                  height: u + "px",
-                },
-              ],
-              220,
-              Le,
-            ) && (f = c);
-          }
-        if (!h?.isConnected || !v.cellRects.size) return;
+        // Measure children before the parent scale enters the animation stack.
+        const canFlip = h?.isConnected && v.cellRects.size;
         const t = [];
         let o = null;
-        (_((c) => {
+        if (canFlip) (_((c) => {
           a?.isConnected && (o = c(a));
           for (let index = 0; index < r.length; index++) {
             const A = r[index],
@@ -731,6 +680,59 @@ export default function initNumbers(studio, poseModule) {
           }
         }),
           t.length > 1 && t.sort((c, d) => c.priority - d.priority));
+        if (Math.abs(u - v.height) >= 1)
+          if (J?.motion?.poseTransition && Number.isFinite(v.heightVelocity)) {
+            const c = J.motion.poseTransition(
+                {
+                  y: v.height,
+                },
+                {
+                  y: u,
+                },
+                220 * b,
+                Le,
+                {
+                  y: Math.max(-2.4, Math.min(2.4, v.heightVelocity)),
+                },
+              ),
+              d = c.poses.map((A, R) => ({
+                transform: "scaleY(" + (Math.max(0,A.y) / Math.max(1,u)) + ")",
+                offset: c.offsets[R],
+              }));
+            q("range-size", s, d, 220, Le, c.timing) && (f = c);
+          } else {
+            const c = {
+              poses: [
+                {
+                  y: v.height,
+                },
+                {
+                  y: u,
+                },
+              ],
+              offsets: [0, 1],
+              timing: {
+                duration: 220 * b,
+                easing: Le,
+              },
+              physical: !1,
+            };
+            q(
+              "range-size",
+              s,
+              [
+                {
+                  transform: "scaleY(" + (v.height / Math.max(1,u)) + ")",
+                },
+                {
+                  transform: "none",
+                },
+              ],
+              220,
+              Le,
+            ) && (f = c);
+          }
+        if (!canFlip) return;
         const length = t.length,
           x = length > 1 ? Math.min(14, (ue * 1.5) / length) : 0,
           L = z.length > 1 ? Math.min(9, (ue * 1.5) / z.length) : 0;

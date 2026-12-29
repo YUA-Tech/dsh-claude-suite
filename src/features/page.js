@@ -239,7 +239,7 @@ export default function initPage(cseModule, selectorsModule) {
       for (const w of O.kids) n.append(w.cloneNode(!0));
       return n;
     }
-    function ze(O, n, w, M, re, he, He) {
+    function ze(O, n, M, re, he, He) {
       const { node, owner, geometry } = O;
       if (!node || !geometry || n < 0.22 || !owner.isConnected) return !1;
       const we = owner.matches(settingsModal);
@@ -325,12 +325,10 @@ export default function initPage(cseModule, selectorsModule) {
           [
             {
               opacity: n,
-              filter: "blur(" + w + "px)",
               translate: "0 " + (we ? 0 : M) + "px",
             },
             {
               opacity: 0,
-              filter: we ? "blur(4px)" : "blur(3px)",
               translate: we ? "0 0" : "0 -4px",
             },
           ],
@@ -417,10 +415,9 @@ export default function initPage(cseModule, selectorsModule) {
           !Fe
         ) {
           const tt = owner.matches(settingsModal),
-            S = tt ? 4 : 3,
             W = oe?.entry?.effect.getComputedTiming().progress ?? 1,
             ce = (section ? tabExit : pageExit) * scale * Math.max(0.82, Math.min(1, W)),
-            Ae = ze(ee, W, (1 - W) * S, (1 - W) * 4, ce, tt ? exitEasing : exitEase, budget),
+            Ae = ze(ee, W, (1 - W) * 4, ce, tt ? exitEasing : exitEase, budget),
             Ge = Ae === !0 || (Ae === !1 && !!ee.exit);
           if (
             (de(ee),
@@ -440,13 +437,10 @@ export default function initPage(cseModule, selectorsModule) {
                 node,
                 [
                   {
-                    opacity: 0,
-                    filter: "blur(" + S + "px)",
-                    translate: tt ? "0 0" : "0 4px",
+                    translate: tt ? "0 2px" : "0 4px",
                   },
                   {
-                    opacity: 1,
-                    filter: "blur(0px)",
+
                     translate: "0 0",
                   },
                 ],

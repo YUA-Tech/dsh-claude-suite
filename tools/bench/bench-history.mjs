@@ -30,7 +30,7 @@ async function run(browser, file, n) {
       .map(source)
       .join("\n"),
   });
-  const out = await page.evaluate(async ({n,historyMode}) => {
+  const out = await page.evaluate(async ({n,historyMode,groups}) => {
     const {initResources, initHistory, initDomIndex} = globalThis;
     const view = document.querySelector("#view"),
       flow = view.firstChild;
@@ -45,6 +45,10 @@ async function run(browser, file, n) {
     flow.innerHTML = Array.from({ length: n }, (_, i) => turn(i)).join("");
     const rows = Array.from(flow.children),
       next = () => new Promise((r) => requestAnimationFrame(r));
+    if (groups) {
+      rows[9].insertAdjacentHTML("afterend",
+        '<div data-step-process><div data-chat-flow data-step-process-content><div data-chat-flow-key="thought">思考过程</div></div></div>');
+    }
     const stats = {};
     let calls = 0,
       elapsed = 0,
@@ -195,7 +199,7 @@ async function run(browser, file, n) {
       selected,
       left: measured(),
     };
-  }, {n,historyMode: process.env.HISTORY_AUTO === "1" ? "auto" : true});
+  }, {n,groups: process.env.HISTORY_GROUPS === "1",historyMode: process.env.HISTORY_AUTO === "1" ? "auto" : true});
   await page.close();
   assert.deepEqual(errors, []);
   console.log(file, JSON.stringify(out));

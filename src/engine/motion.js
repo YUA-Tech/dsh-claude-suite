@@ -15,7 +15,6 @@ export default function initMotion(
       springTrack,
       trackVelocity,
     } = poseModule,
-    { compositorFrames } = compositorModule,
     { createLayerPool } = layersModule,
     replaceableFamilies = new Set([
       "sidebar-hover",
@@ -30,7 +29,7 @@ export default function initMotion(
     const match = Y_TRANSLATE_RE.exec(text);
     return match ? Number(match[1]) : NaN;
   }
-  function createMotionCore(env, getMode, media = null) {
+  function createMotionCore(env, getMode, media = null, paused = () => false) {
     const pressureListeners = new Set();
     const activeAnimations = new Map();
     let channels = new WeakMap(),
@@ -46,7 +45,7 @@ export default function initMotion(
       policyRoot = null;
     const prefersReducedMotion = () => (media ? media.matches(REDUCE_MOTION_QUERY) : !!reduceQuery?.matches),
       blocked = () =>
-        studio.suppressed() || prefersReducedMotion() || env.document?.hidden || env.document?.visibilityState === "hidden",
+        paused() || studio.suppressed() || prefersReducedMotion() || env.document?.hidden || env.document?.visibilityState === "hidden",
       layers = createLayerPool(env, () => {
         if (!running || blocked()) return 0;
         const i = getMode();
@@ -150,6 +149,7 @@ export default function initMotion(
       }
     }
     function refresh() {
+      if (paused()) pressureMonitor.reset(true);
       if ((syncPolicy(), !!blocked())) {
         layers.clear();
         if (activeAnimations.size)
@@ -407,10 +407,8 @@ export default function initMotion(
             : null,
         He = he ? channels.get(i)?.get(he) : null;
       let De;
-      const Ze = re === "performance" || (re === "auto" && pressureLevel >= 2),
-        Ye = compositorFrames(C, O, Ze);
       try {
-        ((De = i.animate(Ye, w)), Ye !== C && metrics.blurTracksReduced++);
+        De = i.animate(C, w);
       } catch (error) {
         throw (metrics.errors++, error);
       }

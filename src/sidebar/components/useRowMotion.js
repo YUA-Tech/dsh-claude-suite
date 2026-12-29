@@ -51,27 +51,20 @@ export function useRowMotion({
       }),
       intersectionObserver = new env.IntersectionObserver(
         (entries) => {
-          const enteringTitles = [],
-            rowVisibility = [];
+          // The first ResizeObserver delivery already measures entering
+          // titles after layout. A synchronous read here would force it twice.
+          const rowVisibility = [];
           for (let index = 0; index < entries.length; index++) {
             const entry = entries[index],
               row = entry.target.closest("[data-csb-row]");
             row && rowVisibility.push([row, !entry.isIntersecting]);
             entry.isIntersecting
               ? (visibleTitles.add(entry.target),
-                resizeObserver.observe(entry.target),
-                enteringTitles.push(entry.target))
+                resizeObserver.observe(entry.target))
               : (visibleTitles.delete(entry.target), resizeObserver.unobserve(entry.target));
-          }
-          const overflowChanges = [];
-          for (let index = 0; index < enteringTitles.length; index++) {
-            const title = enteringTitles[index];
-            title.isConnected && overflowChanges.push([title, title.scrollWidth > title.clientWidth + 1]);
           }
           for (let index = 0; index < rowVisibility.length; index++)
             rowVisibility[index][0].toggleAttribute("data-csb-offscreen", rowVisibility[index][1]);
-          for (let index = 0; index < overflowChanges.length; index++)
-            overflowChanges[index][0].toggleAttribute("data-csb-overflow", overflowChanges[index][1]);
         },
         {
           root: list,

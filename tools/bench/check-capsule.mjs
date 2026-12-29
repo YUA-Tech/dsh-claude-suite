@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: process.argv[2] || "msedge" });
+const browser = await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : { channel: process.argv[2] || "msedge" });
 try {
   const page = await browser.newPage();
   const read = file => readFileSync("src/"+file,"utf8");

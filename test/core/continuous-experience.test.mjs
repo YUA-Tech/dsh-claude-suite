@@ -119,14 +119,14 @@ test('digit reel rolls downward when the value decreases', async () => {
     JSON.stringify([{ transform: 'translateY(-50%)' }, { transform: 'translateY(0)' }]));
 });
 
-test('digit reel animates the container width when the digit count changes', async () => {
+test('digit reel scales from the previous visual width when the digit count changes', async () => {
   const { roll, element, animations } = setup();
   roll.update(element, 999, '999', 0, true);
   element._w = 30;
   roll.update(element, 1000, '1,000', 0, true);
   const width = animations.find(a => a.id === 'claude-usage-number');
-  assert.ok(width, 'expected a width transition');
-  assert.equal(width.frames[0].width, '30.00px');
+  assert.ok(width, 'expected a transform transition');
+  assert.deepEqual(width.frames, [{transform:'scaleX(0.75)'},{transform:'none'}]);
   assert.equal(digits(element).length, 4);
   assert.deepEqual(seps(element).map(s => s.textContent), [',']);
 });
@@ -213,8 +213,8 @@ test('home entrance keeps its four kinds inside the documented duration windows'
 test('streaming tail mask stays a valid rule and never covers code, tables or controls', () => {
   const css = expandCss(readFileSync(bundlePath, 'utf8'));
   assert.ok(!/,@media/.test(css), 'a selector list must never contain @media');
-  assert.ok(css.includes(':root:not([data-claude-cse-motion-policy=off]):not([data-claude-cse-motion-policy=quiet]) [data-streaming]>:last-child'));
-  assert.ok(css.includes(':not(:has(a,button,input,select,textarea,summary,details,'));
+  assert.ok(css.includes(':root:not([data-claude-cse-motion-policy=off]):not([data-claude-cse-motion-policy=quiet]) [data-streaming][data-cs-tail-mask]>:last-child'));
+  assert.ok(!css.includes(':not(:has(a,button,input,select,textarea,summary,details,'));
   assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
 });
 
@@ -339,10 +339,10 @@ test('thinking indicator stops the frame loop once it has settled into the hub p
   const dots = span.children[0].children;
   assert.equal(dots.length, 4);
   for (const dot of dots.slice(0, 3)) {
-    assert.equal(dot.getAttribute('cx'), '24.00');
-    assert.equal(dot.getAttribute('rx'), '4.10');
+    assert.equal(dot.getAttribute('transform'), 'matrix(4.10 0 0 4.10 24.00 24.00)');
+    assert.equal(dot.getAttribute('rx'), '1');
   }
-  assert.equal(dots[3].getAttribute('rx'), '0.00');
+  assert.equal(dots[3].getAttribute('transform'), 'matrix(0.00 0 0 0.00 24.00 24.00)');
 
   // 重复的 settling 信号不得重跑过渡
   const settledFrames = rafCalls.length;
@@ -381,7 +381,7 @@ test('thinking scope releases subscriptions and the pending frame on repeated mo
   }
 });
 
-for(const hz of [60,90,120,144,165,240])test('thinking deadlines on simulated '+hz+' Hz keep phase and avoid per-refresh scheduling',()=>{
+for(const hz of [60,90,120,144,165,200,240])test('thinking deadlines on simulated '+hz+' Hz keep phase and avoid per-refresh scheduling',()=>{
   const {factory,env,host}=makeThinking();
   let t=0,timer,frame,draws=0,calls=0;
   env.performance.now=()=>t;
@@ -391,7 +391,7 @@ for(const hz of [60,90,120,144,165,240])test('thinking deadlines on simulated '+
   const stop=factory({env,cse});
   const dots=host.children[0].children[0].children;
   let lastDraw=-1;
-  for(const dot of dots)dot.setAttribute=k=>{if((k==='cx'||k==='cy')&&lastDraw!==t){lastDraw=t;draws++}};
+  for(const dot of dots)dot.setAttribute=k=>{if(k==='transform'&&lastDraw!==t){lastDraw=t;draws++}};
   for(let i=0;i<=hz*10;i++){
     const next=i*1000/hz;
     if(timer&&timer.at<=next){t=timer.at;const {fn}=timer;timer=null;fn()}
@@ -481,13 +481,13 @@ test('running clock preserves the reel and matches places within minutes and sec
   assert.equal(second.element.textContent,'5分0秒');
 });
 
-test('hero placeholder sheen is one gated theme-colour text-clip sweep', () => {
+test('hero placeholder pulses over a stationary theme-colour text gradient', () => {
   const css = expandCss(readFileSync(bundlePath, 'utf8'));
-  assert.ok(css.includes('claude-placeholder-shine'), 'the one-shot placeholder sheen is bundled');
+  assert.ok(css.includes('claude-placeholder-shine'), 'the placeholder pulse is bundled');
   assert.ok(css.includes('[class*=_composerHero] [data-composer-placeholder]'), 'only the hero placeholder is sheened, never the docked ellipsis');
   assert.ok(css.includes('data-cs-disabled~=stream') && css.includes('data-cs-paused'), 'the stream toggle and pause gate the sheen');
   assert.ok(css.includes('var(--dsw-alias-label-caption)') && css.includes('var(--dsw-alias-label-secondary)'), 'the sweep mixes through theme label colours, not fixed hex values');
   assert.ok(css.includes('@supports ((-webkit-background-clip:text) or (background-clip:text))'), 'browsers without text clipping keep the native placeholder colour');
   assert.ok(css.includes('background-clip:text'), 'the sheen only paints the glyphs');
-  assert.ok(css.includes('animation:claude-placeholder-shine 7s'), 'the sheen holds a long rest between passes');
+  assert.ok(css.includes('animation:claude-placeholder-shine 7s'), 'the pulse holds a long rest between passes');
 });

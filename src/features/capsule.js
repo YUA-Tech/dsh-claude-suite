@@ -70,7 +70,7 @@ function pickCapsuleTarget(boxes, centerX, centerY) {
   return best;
 }
 
-function attachCapsuleDrag(track) {
+function attachCapsuleDrag(track, clock) {
   const win = track.ownerDocument?.defaultView;
   if (typeof track.getBoundingClientRect !== "function" || !win?.addEventListener) return null;
   let committing = false;
@@ -135,6 +135,7 @@ function attachCapsuleDrag(track) {
 
     const finish = (commit) => {
       if (activeDrags.get(track) !== drag) return;
+      if (drag.frame) clock.cancelAnimationFrame(drag.frame);
       activeDrags.delete(track);
       toggleWin("removeEventListener");
       if (!drag.active) return;
@@ -177,6 +178,14 @@ function attachCapsuleDrag(track) {
       }
       drag.curWidth = hit.width;
       drag.curHeight = hit.height;
+      drag.x = rawX;
+      drag.y = rawY;
+      if (!drag.frame && !(drag.frame = clock?.requestAnimationFrame(paint))) paint();
+    };
+    const paint = () => {
+      drag.frame = 0;
+      if (track.isConnected === false) return finish(false);
+      const {target:hit, x:rawX, y:rawY} = drag;
       setCapsuleGeometry(
         track,
         rubberBand(rawX, minLeft, Math.max(minLeft, maxRight - hit.width)),
@@ -202,16 +211,20 @@ function attachCapsuleDrag(track) {
   track.addEventListener("pointerdown", onPointerDown);
   return () => {
     track.removeEventListener("pointerdown", onPointerDown);
-    if (!track.isConnected) {
-      clearSuppress();
+    // Callback refs also detach when React re-renders the same node.
+    const cleanup = () => {
+      if (track.isConnected) return;
       activeDrags.get(track)?.cancel();
-    }
+      clearSuppress();
+    };
+    if (track.isConnected) queueMicrotask(cleanup);
+    else cleanup();
   };
 }
 
 // React detaches the previous ref before committing the next selection.
 // Leave geometry on the track so interrupted CSS transitions retarget in place.
-export function capsuleRef() {
+export function capsuleRef(clock) {
   let observer, bound, unbindDrag;
   return track => {
     observer?.disconnect();
@@ -221,7 +234,7 @@ export function capsuleRef() {
     if (!track) return;
     bound = track;
     track.addEventListener("transitionrun", springCapsule);
-    unbindDrag = attachCapsuleDrag(track);
+    unbindDrag = attachCapsuleDrag(track, clock);
     const selected = track.querySelector(".is-on");
     const Resize = track.ownerDocument.defaultView?.ResizeObserver;
     if (!selected || !Resize) {

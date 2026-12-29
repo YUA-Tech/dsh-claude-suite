@@ -185,7 +185,7 @@ export default function initUsage(
       headline = null;
     const usageMotionScale = () => {
       if (
-        doc.visibilityState === "hidden" ||
+        (cse.paused?.() || doc.visibilityState === "hidden") ||
         media.matches(REDUCE_MOTION_QUERY) ||
         media.matches(FORCED_COLORS_QUERY) ||
         doc.documentElement.getAttribute(MOTION_POLICY_ATTR) === "quiet"
@@ -309,7 +309,6 @@ export default function initUsage(
       hideTip = () => {
         state.pointerTip_private = state.focusTip_private = state.activeTip_private = null;
         tipTask && (cse.cancel(tipTask), (tipTask = 0));
-        tipAnimationTask && (cse.cancel(tipAnimationTask), (tipAnimationTask = 0));
         tipAnimationTask && (cse.cancel(tipAnimationTask), (tipAnimationTask = 0));
         state.tooltip_private?.classList.remove("is-show", "is-glide");
       },
@@ -742,7 +741,7 @@ export default function initUsage(
         railActive ||
           !state.card_private ||
           layoutTask ||
-          doc.visibilityState === "hidden" ||
+          (cse.paused?.() || doc.visibilityState === "hidden") ||
           (layoutTask = cse.schedulePipeline(
             () => {
               try {
@@ -804,7 +803,7 @@ export default function initUsage(
     });
     scope.own(stopRail);
     function trackMotion() {
-      if (hiddenByScroll || doc.visibilityState === "hidden") return;
+      if (hiddenByScroll || (cse.paused?.() || doc.visibilityState === "hidden")) return;
       const Se = layoutMotion.read();
       if (lastLayout && lastLayout.settlement !== Se.settlement) {
         invalidateLayout();
@@ -823,7 +822,7 @@ export default function initUsage(
     }
     function pollAnimations(Se = false) {
       if (
-        !trackingMotion ||
+        cse.paused?.() || !trackingMotion ||
         (typeof doc.getAnimations != "function" && typeof env.Element?.prototype?.getAnimations != "function")
       ) {
         discoveryTimer && env.clearTimeout(discoveryTimer);
@@ -841,13 +840,15 @@ export default function initUsage(
       const ct = typeof doc.getAnimations == "function" ? 100 : 160,
         bt = idleChecks >= 5 ? 500 : idleChecks >= 2 ? 250 : ct;
       discoveryTimer = env.setTimeout(() => {
-        if (((discoveryTimer = 0), !trackingMotion || doc.visibilityState === "hidden")) return;
+        if (((discoveryTimer = 0), !trackingMotion || (cse.paused?.() || doc.visibilityState === "hidden"))) return;
         layoutMotion.discover(doc, layoutAncestors);
         const { revision, moving } = layoutMotion.read(),
           Rt = lastLayout?.motionRevision !== revision;
         idleChecks = Rt || moving.size ? 0 : Math.min(5, idleChecks + 1);
         Rt && onLayoutChange();
-        pollAnimations();
+        // CSS events, layout mutations and ResizeObserver re-arm discovery.
+        // A stable page must not keep querying document.getAnimations().
+        if (moving.size || idleChecks < 3) pollAnimations();
       }, bt);
     }
     const onPaneScroll = () => {
@@ -918,7 +919,7 @@ export default function initUsage(
         scrollTarget?.addEventListener("scroll", onPaneScroll, {
           passive: true,
         }));
-      const ct = !hiddenByScroll && doc.visibilityState !== "hidden";
+      const ct = !hiddenByScroll && !cse.paused?.() && doc.visibilityState !== "hidden";
       if (
         Se === observedSources &&
         headline === observedHeadline &&
@@ -1090,9 +1091,12 @@ export default function initUsage(
         doc.body.append(mountCard());
         syncCascade();
         layoutNow();
-        // Commit compact dimensions before enabling fold and hover transitions.
-        void state.card_private.offsetHeight;
-        state.card_private.classList.remove("is-mounting");
+        // Avoid a synchronous layout flush immediately after mounting.
+        const card = state.card_private;
+        const ready = () => card.classList.remove("is-mounting");
+        const frame = cse.schedule(ready);
+        if (frame) state.scope_private.own(() => cse.cancel(frame));
+        else ready();
         !state.card_private.inert &&
           !state.card_private.hasAttribute(CASCADE_ATTR) &&
           cardMotion.surface(state.card_private);
@@ -1279,9 +1283,11 @@ export default function initUsage(
       "animationcancel",
     ])
       scope.listen(doc, Se, onMotionEvent, true);
-    return (
-      scope.listen(doc, "visibilitychange", () => {
-        if (doc.visibilityState === "hidden") {
+    const refreshFocus = () => {
+        if ((cse.paused?.() || doc.visibilityState === "hidden")) {
+          pollAnimations();
+          hideTip();
+          stopRail();
           clearUsageTimer();
           usageNumbers.stop();
           cardMotion.stopAll();
@@ -1292,8 +1298,12 @@ export default function initUsage(
         }
         layoutSources = null;
         for (const Se of layoutAncestors) layoutMotion.seed(Se);
+        scheduleMount();
         invalidateLayout();
-      }),
+    };
+    if (cse.onActivity) scope.own(cse.onActivity(refreshFocus));
+    else scope.listen(doc, "visibilitychange", refreshFocus);
+    return (
       scope.listen(env.visualViewport, "resize", invalidateLayout),
       scope.listen(doc, "claude-suite:cascade", () => {
         syncCard();

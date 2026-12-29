@@ -15,7 +15,7 @@ function resolveRailColumns(nav) {
   return {col,frame,center:frame?.querySelector?.(':scope > [class*="_centerCol"]')};
 }
 
-export function bindRailMotion(nav, env, scale) {
+export function bindRailMotion(nav, env, scale, cse) {
   const {col,frame,center} = resolveRailColumns(nav);
   if (!center?.animate || !env.MutationObserver) return;
   col.setAttribute?.('data-cs-rail-column','sidebar');
@@ -164,8 +164,10 @@ export function bindRailMotion(nav, env, scale) {
       'data-dragging',
     ],
   });
+  const offActivity = cse?.onActivity?.(paused => paused ? clear(true) : onResize());
   env.addEventListener?.('resize', onResize);
   return () => {
+    offActivity?.();
     observer.disconnect();
     env.removeEventListener?.('resize', onResize);
     clear(true);

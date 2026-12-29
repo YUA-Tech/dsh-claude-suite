@@ -11,7 +11,7 @@ test("hero title motion is real GSAP SplitText, deferred and opt-in", () => {
   assert.ok(source.includes('import { SplitText } from "gsap/SplitText";'));
   assert.ok(source.includes("gsap.registerPlugin(SplitText)"));
   assert.ok(source.includes("SplitText.create(target"));
-  for (const option of ["type: \"lines,words,chars\"", "mask: \"lines\"", "aria: \"auto\"", "autoSplit: true", "onSplit(self)"])
+  for (const option of ["type: \"lines,words,chars\"", "mask: \"lines\"", "aria: \"auto\"", "autoSplit: false", "onSplit(self)"])
     assert.ok(source.includes(option), "SplitText option is present: " + option);
   assert.ok(source.includes("split.revert()") && source.includes("split.kill()"), "both revert and text-rewrite cleanup exist");
   const lazy = read("../../src/lazy.js");
@@ -24,6 +24,7 @@ test("hero title motion is real GSAP SplitText, deferred and opt-in", () => {
   assert.ok(!greeting.includes("chunk.initHeroTitleMotion({ env, studio })"), "a missing () would make revert undefined");
   for (const marker of ['import { ensureLazy } from "../engine/lazy.js";', "data-cs-title-pending", "titleMotion?.revert(b)", "titleMotion?.sync(b)", "titleMotion?.dispose()"])
     assert.ok(greeting.includes(marker), "greeting integration marker: " + marker);
+  assert.doesNotMatch(greeting,/if \(b\) titleMotion/,"also release the previous target on a null lookup");
   assert.ok(read("../../src/css/shell.css").includes("data-cs-title-motion"), "SplitText mask/char styles are present");
 });
 

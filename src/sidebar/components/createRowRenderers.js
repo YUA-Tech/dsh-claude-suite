@@ -392,7 +392,10 @@ export function createRowRenderers({
                   translate(sidebarStatusLabel(statusKind)),
                 )
               : null,
-            !editing && !inProject && row.workspaceTitle !== "" && row.workspaceTitle !== row.title
+            !editing && row.excerpt
+              ? createElement("span", { className: "csb-row-sub", title: row.excerpt },
+                  createElement("span", { className: "csb-row-sub-name" }, highlightMatch(row.excerpt)))
+              : !editing && !inProject && row.workspaceTitle !== "" && row.workspaceTitle !== row.title
               ? createElement(
                   "span",
                   {

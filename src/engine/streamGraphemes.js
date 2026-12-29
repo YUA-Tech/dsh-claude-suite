@@ -114,6 +114,15 @@ function safeEnd(text, to) {
   return end;
 }
 
+// Most CJK and Latin boundaries need no allocation. In a joining run
+// keep all the context necessary for flags, combining marks and ZWJ chains.
+export function revealEnd(text, end, segmenter) {
+  if (isBoundary(text, end)) return end;
+  const start = safeStart(text, end - 1);
+  const cluster = segmenter.segment(text.slice(start, safeEnd(text, end))).containing(end - start - 1);
+  return start + cluster.index + cluster.segment.length;
+}
+
 // Grapheme clusters of `text` that intersect [from, to), each as a whole [start,
 // end) pair. A cluster straddling either edge is returned entire: cutting one in
 // half is what this function exists to prevent. Nothing that starts at or after

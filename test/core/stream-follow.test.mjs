@@ -747,3 +747,49 @@ test("retained DSH chat wakes one CSE pane only on turn transitions and detaches
   f.core.dispose();
   assert.equal(off,2);
 });
+
+test("DSH owns its native viewport both at the tail and when the reader scrolls up",()=>{
+  const f=makeStreamFixture();
+  const view=f.makeNode("div",{"data-chat-following-tail":""});
+  const list=f.makeNode("div"),flow=f.makeNode("div",{"data-chat-flow":""});
+  const spacer=f.makeNode("div",{"data-chat-turn-spacer":""});
+  f.scroller.children.length=0;
+  flow.append(f.response,f.running);
+  list.append(flow,spacer);
+  list.lastElementChild=spacer;
+  view.append(list);
+  f.scroller.append(view);
+  f.scroller.scrollHeight=1000;
+  f.scroller.scrollTop=320;
+  f.core.refresh();f.stepFrame();
+  assert.equal(f.core.snapshot().activeChase,false);
+  assert.equal(f.core.snapshot().nativeViewportReads,1);
+  assert.equal(f.scope.getAttribute("data-claude-scroll-follow"),"following");
+  view.removeAttribute("data-chat-following-tail");
+  f.setUserDetached(true);
+  f.scroller.scrollTop=85;
+  f.triggerScroll();f.stepFrame();
+  assert.equal(f.scope.getAttribute("data-claude-scroll-follow"),"detached");
+  assert.equal(f.scope.hasAttribute("data-cs-reader-anchor"),false);
+  assert.equal(f.core.snapshot().followDetached,false);
+  assert.equal(f.scroller.scrollTop,85);
+  assert.equal(f.core.snapshot().followTriggered,0);
+  // An incompatible layout must be able to fall back to local following.
+  spacer.removeAttribute("data-chat-turn-spacer");
+  f.scroller.scrollTop=320;f.setUserDetached(false);
+  f.core.refresh();f.stepFrame();
+  assert.equal(f.core.snapshot().activeChase,true);
+  f.core.dispose();
+});
+
+test("a new running prompt cannot reveal or decorate an older reply",()=>{
+  const f=makeStreamFixture();
+  const prompt=f.makeNode("div",{"data-chat-flow-kind":"user"});
+  f.scroller.append(prompt);
+  f.response.compareDocumentPosition=other=>other===prompt?4:0;
+  f.core.refresh();f.stepFrame();
+  assert.equal(f.core.snapshot().streaming,true);
+  assert.equal(f.core.snapshot().revealsTriggered,0);
+  assert.equal(f.response.hasAttribute("data-claude-tail"),false);
+  f.core.dispose();
+});

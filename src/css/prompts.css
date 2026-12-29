@@ -49,15 +49,12 @@
   overflow-wrap: anywhere;
   cursor: pointer;
   transition:
-    background-color var(--motion-quick,.15s) var(--e-out,ease),
-    color var(--motion-quick,.15s) var(--e-out,ease),
-    box-shadow var(--cs-shadow-time,var(--motion-popover,.18s)) var(--e-out,ease),
     transform calc(160ms * var(--motion,1)) var(--e-spring,ease);
 }
 .csu-chip svg {
   flex: none;
   color: var(--dsw-alias-label-tertiary);
-  transition: color var(--motion-quick,.15s) var(--e-out,ease), transform calc(160ms * var(--motion,1)) var(--e-spring,ease);
+  transition: transform calc(160ms * var(--motion,1)) var(--e-spring,ease);
 }
 .csu-chip:hover {
   background: var(--claude-solid-pill-hover);

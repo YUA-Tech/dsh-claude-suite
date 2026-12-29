@@ -736,21 +736,7 @@ export default function initThemeToggle(studio, commonModule, cseModule, selecto
       scope.listen(doc, "pointercancel", resetCapturedPress, true),
       scope.listen(doc, "click", ripplePointerClick, true),
       scope.listen(doc, "click", settingsClick, true),
-      scope.listen(doc, "visibilitychange", () => {
-        if (doc.visibilityState === "hidden" && activeTransition) {
-          try {
-            activeTransition.skipTransition?.();
-          } catch {}
-          const target = pendingScheme;
-          const hadOrigin = rippleOrigin;
-          requestId++;
-          activeTransition = null;
-          pendingScheme = null;
-          clearRipple();
-          if (target) applyTheme(target);
-          if (hadOrigin) morphBody(scheme === "dark" ? 1 : 0);
-        }
-      }),
+      cse.onActivity ? scope.own(cse.onActivity(activity)) : scope.listen(doc, "visibilitychange", activity),
       scope.own(
         domBus.subscribe(
           ($) =>
@@ -764,6 +750,22 @@ export default function initThemeToggle(studio, commonModule, cseModule, selecto
       syncButtons(),
       () => scope.dispose()
     );
+    function activity() {
+        if (!cse.paused?.() && doc.visibilityState !== "hidden") return scheduleButtons();
+        if (activeTransition) {
+          try {
+            activeTransition.skipTransition?.();
+          } catch {}
+          const target = pendingScheme;
+          const hadOrigin = rippleOrigin;
+          requestId++;
+          activeTransition = null;
+          pendingScheme = null;
+          clearRipple();
+          if (target) applyTheme(target);
+          if (hadOrigin) morphBody(scheme === "dark" ? 1 : 0);
+        }
+    }
   }
   return {
     installThemeToggle,

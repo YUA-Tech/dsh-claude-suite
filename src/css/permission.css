@@ -97,16 +97,15 @@
   }
 }
 
-/* Switching modes cross-fades ink and glow instead of cutting. */
+/* Keep glow static during the compositor pulse. */
 @media (prefers-reduced-motion: no-preference) {
   :is(#root, body) :is([data-slot="conversation.input.permission"], [data-shortcut-modal="settings"]) [data-claude-perm]:not([data-claude-soft-exempt]) {
     transition:
-      color calc(180ms * var(--motion, 1)) var(--e-out, ease-out),
-      text-shadow calc(260ms * var(--motion, 1)) var(--e-out, ease-out);
+      none;
   }
 
   :is(#root, body) :is([data-slot="conversation.input.permission"], [data-shortcut-modal="settings"]) [data-claude-perm="danger"]:not(:disabled, [aria-disabled="true"]) {
-    animation: claude-perm-breathe calc(2600ms * var(--motion, 1)) ease-in-out infinite;
+    animation: claude-perm-breathe 2666.667ms steps(20,end) infinite;
   }
 }
 

@@ -36,7 +36,10 @@ const packOutput = execFileSync(
     shell: !cli && process.platform === "win32",
   },
 );
-const [packed] = JSON.parse(packOutput);
+// npm 12 keys JSON by package name. Older npm versions return an array.
+const report = JSON.parse(packOutput);
+const packed = Array.isArray(report) ? report[0] : report[pkg.name];
+if (packed?.name !== pkg.name || packed.version !== pkg.version) throw Error("Unexpected npm pack report");
 const contents = new Set(packed.files.map(file => file.path));
 for (const file of contents) {
   if (file.startsWith("docs/screenshots/")) throw Error("Repository screenshot in npm package: " + file);
@@ -48,7 +51,9 @@ const filename = `${pkg.name}-${pkg.version}.tgz`;
 if (packed.filename !== filename) throw Error("Unexpected npm pack output");
 const tarball = path.join("dist", filename);
 const bytes = fs.readFileSync(tarball);
-if (bytes.length > 410000) throw Error("Package budget exceeded: " + bytes.length + " > 410000");
+// 1.2.0 includes RC2 integration, the expanded menu and its bilingual release notes.
+const packageLimit = 416000;
+if (bytes.length > packageLimit) throw Error("Package budget exceeded: " + bytes.length + " > " + packageLimit);
 if (
   hashSource().sha256 !== sourceSha256 ||
   crypto

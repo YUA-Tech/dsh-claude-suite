@@ -1,3 +1,5 @@
+import { FADE_HIGHLIGHT_CSS } from "../engine/revealTiming.js";
+import { bindThemeOrder } from "../engine/themeOrder.js";
 import {createFeatureRegistry} from "./featureRegistry.js";
 import { bindSurfaceSheets } from "../engine/surfaces.js";
 
@@ -264,7 +266,7 @@ export default function initEntry(
                     const styleElement = env.document.createElement("style");
                     styleElement.setAttribute("data-cs-theme", "");
                     (Z.own(() => styleElement.remove()),
-                      Z.own(installSuiteStyle(styleElement, css, env)),
+                      Z.own(installSuiteStyle(styleElement, css + FADE_HIGHLIGHT_CSS, env)),
                       Z.listen(
                         env.document.fonts,
                         "loadingdone",
@@ -272,7 +274,9 @@ export default function initEntry(
                       ),
                       env.document.head.appendChild(styleElement),
                       Z.own(
-                        bindSurfaceSheets(styleElement, env.document, domBus, cseModule),
+                        bindThemeOrder(host, env, styleElement,
+                          () => bindSurfaceSheets(styleElement, env.document, domBus, cseModule),
+                          cssCompute.invalidateExternal, cse.attachTelemetry),
                       ),
                       cssCompute.invalidate());
                   }),

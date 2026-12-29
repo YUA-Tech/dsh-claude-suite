@@ -50,8 +50,7 @@
     background-clip: padding-box;
     box-shadow: var(--claude-depth-pill) !important;
     transition:
-      background-color calc(150ms * var(--motion, 1)) var(--e-out, ease-out),
-      box-shadow calc(170ms * var(--motion, 1)) var(--e-out, ease-out);
+      none;
     &:hover:not(:disabled, [aria-disabled="true"]) {
       box-shadow: var(--claude-depth-pill-hover) !important;
     }
@@ -64,8 +63,7 @@
     background-clip: padding-box;
     box-shadow: var(--claude-depth-card) !important;
     transition:
-      background-color calc(150ms * var(--motion, 1)) var(--e-out, ease-out),
-      box-shadow calc(170ms * var(--motion, 1)) var(--e-out, ease-out);
+      none;
     &:hover:not(:disabled, [aria-disabled="true"]) {
       box-shadow: var(--claude-depth-card-hover) !important;
     }
@@ -190,8 +188,7 @@
     background-clip: padding-box;
     box-shadow: var(--claude-depth-pill) !important;
     transition:
-      background-color calc(150ms * var(--motion, 1)) var(--e-out, ease-out),
-      box-shadow calc(170ms * var(--motion, 1)) var(--e-out, ease-out);
+      none;
     &:hover:not(:disabled, [aria-disabled="true"]) {
       background: var(--claude-solid-pill-hover) !important;
       box-shadow: var(--claude-depth-pill-hover) !important;
@@ -221,8 +218,6 @@
     background-clip: padding-box;
     box-shadow: var(--claude-depth-pill) !important;
     transition:
-      background-color calc(150ms * var(--motion, 1)) var(--e-out, ease-out),
-      box-shadow calc(170ms * var(--motion, 1)) var(--e-out, ease-out),
       opacity calc(150ms * var(--motion, 1)) var(--e-out, ease-out);
     &:hover:not(:disabled, [aria-disabled="true"]) {
       box-shadow: var(--claude-depth-pill-hover) !important;
@@ -298,7 +293,7 @@
       overflow:clip;
       block-size:0;
       opacity:0;
-      transition:block-size calc(260ms * var(--motion,1)) cubic-bezier(.3,.05,.25,1),opacity calc(190ms * var(--motion,1)) ease,content-visibility calc(260ms * var(--motion,1)) allow-discrete;
+      transition:opacity calc(190ms * var(--motion,1)) ease;
     }
     :root [data-shortcut-modal="settings"] details[open]::details-content {block-size:auto;opacity:1}
   }

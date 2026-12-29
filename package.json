@@ -1,7 +1,7 @@
 {
   "name": "dsh-claude-suite",
-  "version": "1.0.6",
-  "description": "A Claude-inspired theme, session sidebar, usage heatmap and adjustable motion for DeepSeek Harness.",
+  "version": "1.2.0",
+  "description": "Claude-inspired theme for DeepSeek Harness with workspace trees, session search, usage heatmaps and adjustable motion.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -13,7 +13,9 @@
     "deepseek",
     "deepseek-harness",
     "personalization",
-    "usage-heatmap"
+    "usage-heatmap",
+    "workspace",
+    "session-search"
   ],
   "license": "MIT",
   "author": "DSH Claude Suite Contributors",
@@ -53,7 +55,7 @@
   ],
   "engines": {
     "node": ">=20",
-    "dsh": "0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.2"
   },
   "dsh": {
     "bundle": {
@@ -107,7 +109,9 @@
     "morphicons": "2.0.2",
     "motion": "15.0.3",
     "playwright-core": "1.66.1",
-    "terser": "5.44.1"
+    "postcss": "8.5.35",
+    "postcss-selector-parser": "7.2.1",
+    "terser": "5.51.4"
   },
   "repository": {
     "type": "git",

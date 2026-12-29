@@ -2,7 +2,7 @@ export default function initStorage() {
   const PREF_KEY = "claude-suite.sidebar.v2",
     SCROLL_KEY = "claude-suite.sidebar.scroll.v1",
     densities = new Set(["compact", "standard", "comfortable"]),
-    views = new Set(["projects", "flat", "time"]),
+    views = new Set(["projects", "tree", "flat", "time"]),
     archiveFilters = new Set(["hide", "show", "only"]),
     inactiveKinds = new Set(["idle", "unknown", "archived"]),
     J = new Set(["approval", "question", "plan", "pending", "unknown"]),
@@ -40,7 +40,7 @@ export default function initStorage() {
       return [...order];
     };
     return {
-      view: preferences?.view === "tree" ? "projects" : views.has(preferences?.view) ? preferences.view : "time",
+      view: views.has(preferences?.view) ? preferences.view : "projects",
       density: validDensity(preferences?.density),
       order: readOrder(preferences?.order),
       orderBy: preferences?.orderBy === "manual" ? "manual" : "recent",

@@ -2,6 +2,7 @@ import { renderSidebarFooter } from "./components/renderSidebarFooter.js";
 import { renderBatchBar } from "./components/renderBatchBar.js";
 import { useSessionRename } from "./components/useSessionRename.js";
 import { useSidebarEffects } from "./components/useSidebarEffects.js";
+import { useContentSearch } from "./components/contentSearch.js";
 import { useSidebarRows } from "./components/useSidebarRows.js";
 import { useSidebarDrag } from "./components/useSidebarDrag.js";
 import { useRowMotion } from "./components/useRowMotion.js";
@@ -203,7 +204,11 @@ export default function initComponents(
         railOnly = collapsed && !drawer,
         sessionsSnapshot = useSessions((e) => e),
         sidebarStatus = useSidebarStatus((e) => e),
-        workspaceItems = useWorkspaces((e) => e.items),
+        rawWorkspaces = useWorkspaces((e) => e.items),
+        defaultWorkspace = translate("defaultWorkspace"),
+        workspaceItems = React.useMemo(() => rawWorkspaces?.map(item =>
+          item.title === "default-workspace" ? { ...item, title: defaultWorkspace } : item
+        ), [rawWorkspaces, defaultWorkspace]),
         workspacePhase = useWorkspaces((e) => e.phase),
         archivedIds = useWorkspaces((e) => e.archivedSessionIds),
         pinnedIds = useWorkspaces((e) => e.pinnedSessionIds),
@@ -281,7 +286,7 @@ export default function initComponents(
             pendingFramesRef.current.delete(frameId);
             mountedRef.current && e();
           });
-          pendingFramesRef.current.add(frameId);
+          if (frameId) pendingFramesRef.current.add(frameId);
         },
         hideInfo = () => {
           clearTimeout(infoTimerRef.current);
@@ -376,6 +381,7 @@ export default function initComponents(
       // chunk: they are opened by hand, never on the first paint, so the sidebar
       // asks for them once and renders nothing until they arrive.
       useSidebarEffects({
+        cssCompute,
         ensureLazy,
         selectorsModule,
         MUTATION_ATTR,
@@ -432,7 +438,9 @@ export default function initComponents(
         closePreview,
         cancelDrag: () => cancelDrag(),
       });
+      const content = useContentSearch(React, getSessions, searchText, archiveFilter, archivedIds, railOnly);
       const {
+        counts_private: counts,
         activeSessionId_private: activeSessionId,
         loadingSessions_private: loadingSessions,
         searchTerm_private: searchTerm,
@@ -470,6 +478,7 @@ export default function initComponents(
         pinnedIds,
         previewOpen,
         searchText,
+        contentHits: content?.hits,
         view,
         orderBy,
         archiveFilter,
@@ -620,12 +629,12 @@ export default function initComponents(
         entryTimersRef = React.useRef(new Map()),
         entryTokensRef = React.useRef(new WeakMap()),
         updateScrollEdges = () => {
-          const e = listRef.current,
-            g = listShellRef.current;
-          !e ||
-            !g ||
-            (g.toggleAttribute("data-csb-edge-top", e.scrollTop > 1),
-            g.toggleAttribute("data-csb-edge-bottom", e.scrollHeight - e.clientHeight - e.scrollTop > 1));
+          const list = listRef.current, shell = listShellRef.current;
+          if (!list || !shell) return;
+          const top = list.scrollTop;
+          const remaining = list.scrollHeight - list.clientHeight - top;
+          shell.toggleAttribute("data-csb-edge-top", top > 1);
+          shell.toggleAttribute("data-csb-edge-bottom", remaining > 1);
         },
         cancelSelectionSlide = () => {
           const e = selectionRef.current;
@@ -669,7 +678,7 @@ export default function initComponents(
           }
           updateScrollEdges();
         };
-      React.useLayoutEffect(() => bindRailMotion(sidebarRef.current, env, motionScale), []);
+      React.useLayoutEffect(() => bindRailMotion(sidebarRef.current, env, motionScale, cse), []);
       React.useEffect(
         () =>
           mountTitlebarMark(doc, {
@@ -750,7 +759,7 @@ export default function initComponents(
         reorderPin,
         React,
         updateScrollEdges,
-        visibleRows,
+        visibleCount: visibleRows.length,
         railOnly,
         density,
         selectMode,
@@ -993,6 +1002,10 @@ export default function initComponents(
               displayTitle: g.label,
               path: g.workspace.path,
             };
+          // RC2 owns the project editor, including additional working directories.
+          if (g.workspace.defaultEnvironmentId && actions.openNativeMenu(
+            { kind: "workspace", value: Ie }, e, workspaceMenuKey(le), ae,
+          )) return;
           actions.openNativeMenu(
             {
               kind: SIDEBAR_WORKSPACE_MENU,
@@ -1072,8 +1085,31 @@ export default function initComponents(
               clearPreviousDraft: false,
             });
         },
+        adoptWorkspace = async (path, fromPicker = false) => {
+          if (creatingWorkspaceRef.current || workspaceDialog || !!directoryRequest !== fromPicker || batchBusy) return false;
+          creatingWorkspaceRef.current = true;
+          setDirectoryBusy(true);
+          try {
+            const created = await actions.createWorkspace(path);
+            if (!mountedRef.current) return false;
+            onWorkspaceCreated(created);
+            return true;
+          } catch (error) {
+            if (mountedRef.current) {
+              if (fromPicker) workspaceRequest.set({ action: "add", trigger: directoryRequest.trigger, path });
+              setNotice(error instanceof Error ? error.message : translate("actionFailed"));
+            }
+            return false;
+          } finally {
+            creatingWorkspaceRef.current = false;
+            if (mountedRef.current) {
+              setDirectoryRequest(null);
+              setDirectoryBusy(false);
+            }
+          }
+        },
         addWorkspace = (e) => {
-          if (workspaceDialog || directoryRequest) return;
+          if (workspaceDialog || directoryRequest || creatingWorkspaceRef.current) return;
           hideInfo();
           closeMenu();
           const currentTarget = e.currentTarget;
@@ -1101,27 +1137,7 @@ export default function initComponents(
                 });
                 setNotice(typeof e == "string" && e ? e : translate("actionFailed"));
               },
-              onPicked: async (e) => {
-                if (!(!directoryRequest || creatingWorkspaceRef.current)) {
-                  creatingWorkspaceRef.current = true;
-                  setDirectoryBusy(true);
-                  try {
-                    const g = await actions.createWorkspace(e);
-                    mountedRef.current && onWorkspaceCreated(g);
-                  } catch (error) {
-                    mountedRef.current &&
-                      (workspaceRequest.set({
-                        action: "add",
-                        trigger: directoryRequest.trigger,
-                        path: e,
-                      }),
-                      setNotice(error instanceof Error ? error.message : translate("actionFailed")));
-                  } finally {
-                    creatingWorkspaceRef.current = false;
-                    mountedRef.current && (setDirectoryRequest(null), setDirectoryBusy(false));
-                  }
-                }
-              },
+              onPicked: path => adoptWorkspace(path, true),
             })
           : null,
         openSession = (e) => {
@@ -1266,6 +1282,7 @@ export default function initComponents(
               className: "csb-search-input",
               type: "search",
               value: searchText,
+              maxLength: 500,
               disabled: batchBusy,
               tabIndex: showSearch ? 0 : -1,
               placeholder: translate("searchPlaceholder"),
@@ -1274,7 +1291,7 @@ export default function initComponents(
               autoComplete: "off",
               onChange: (e) => {
                 !!e.target.value.trim() != !!searchTerm && saveScroll(true);
-                setSearchText(e.target.value);
+                setSearchText(e.target.value.replaceAll("\0", ""));
               },
               onBlur: () => {
                 searchText === "" && setSearchOpen(false);
@@ -1387,25 +1404,6 @@ export default function initComponents(
                 },
                 sharedIcon("search", SearchIcon, 15),
               ),
-              actions.canAddWorkspace()
-                ? createElement(
-                    "button",
-                    {
-                      ref: addWorkspaceRef,
-                      type: "button",
-                      className: "csb-sec-btn csb-add-workspace",
-                      tabIndex: showSearch ? -1 : 0,
-                      title: translate("addWorkspace"),
-                      "aria-label": translate("addWorkspace"),
-                      "aria-haspopup": "dialog",
-                      "aria-expanded": !!(directoryRequest || workspaceDialog?.action === "add"),
-                      "aria-keyshortcuts": workspaceShortcut?.aria,
-                      disabled: batchBusy || !!(workspaceDialog || directoryRequest),
-                      onClick: addWorkspace,
-                    },
-                    glyph("folder-plus", 15, "add-workspace"),
-                  )
-                : null,
               panels
                 ? createElement(panels.ViewOptions, {
                     t: translate,
@@ -1413,8 +1411,20 @@ export default function initComponents(
                     order: orderBy,
                     archive: archiveFilter,
                     density,
+                    counts: loadingSessions ? null : counts,
                     selectMode,
-                    disabled: batchBusy,
+                    disabled: batchBusy || showSearch,
+                    onReset: () => {
+                      saveScroll(true);
+                      hideInfo();
+                      cancelDrag();
+                      setView("projects");
+                      setOrderBy("recent");
+                      setArchiveFilter("hide");
+                      setDensity("standard");
+                      setWorkspaceFilter("all");
+                      setFolds(new Set());
+                    },
                     onPick: (e, g) => {
                       if (e === "density") {
                         hideInfo();
@@ -1442,6 +1452,29 @@ export default function initComponents(
                     },
                   })
                 : null,
+              actions.canAddWorkspace()
+                ? createElement(
+                    "button",
+                    {
+                      ref: addWorkspaceRef,
+                      type: "button",
+                      className: "csb-sec-btn csb-add-workspace",
+                      tabIndex: showSearch ? -1 : 0,
+                      title: translate("addWorkspace"),
+                      "aria-label": translate("addWorkspace"),
+                      "aria-haspopup": "dialog",
+                      "aria-expanded": !!(directoryRequest || workspaceDialog?.action === "add"),
+                      "aria-keyshortcuts": workspaceShortcut?.aria,
+                      disabled: batchBusy || directoryBusy || !!(workspaceDialog || directoryRequest),
+                      onClick: addWorkspace,
+                    },
+                    glyph("folder-plus", 15, "add-workspace"),
+                  )
+                : null,
+              renderSlot("sidebar.workspaces.header.action", {
+                busy: showSearch || batchBusy || directoryBusy || !!(workspaceDialog || directoryRequest),
+                addWorkspace: path => adoptWorkspace(path),
+              }),
             ),
           ),
           searchField,
@@ -1615,6 +1648,7 @@ export default function initComponents(
         searchTerm,
         effectiveFilter,
         filteredRows,
+        content,
         groups,
         listRef,
         recordScroll,
@@ -1737,7 +1771,7 @@ export default function initComponents(
     const LeadingControls = createLeadingControls({
       createElement,
       doc,
-      env,
+      env: cse?.frames?.sidebar ?? env,
       MarkIcon,
       PlusIcon,
     });

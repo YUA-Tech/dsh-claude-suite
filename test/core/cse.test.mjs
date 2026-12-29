@@ -566,7 +566,7 @@ test("automatic frame overload preserves CSS motion and respects real suppressio
   assert.equal(attrs.size,0);
 });
 
-test("feature clocks share one browser frame, keep pipeline order and reset with the engine",()=>{
+test("feature clocks share one browser frame, prioritize interaction after the pipeline and reset with the engine",()=>{
   const h=harness(), seen=[];
   const engine=h.cse;
   const ports=engine.frames;
@@ -575,7 +575,8 @@ test("feature clocks share one browser frame, keep pipeline order and reset with
   engine.schedulePipeline(()=>seen.push("read"),()=>{},()=>seen.push("write"));
   assert.equal(engine.snapshot().pendingTasks,6);
   h.run(17);
-  assert.deepEqual(seen,["read","write","stream17","process17","icons17","switches17","sidebar17"]);
+  assert.deepEqual(seen,["read","write","switches17","sidebar17","stream17","process17","icons17"]);
+  assert.equal(engine.snapshot().inputFrames,1);
   assert.equal(engine.snapshot().pendingTasks,0);
   assert.equal(engine.snapshot().frameRequests.process,1);
   ports.stream.requestAnimationFrame(()=>seen.push("stale"));
@@ -608,4 +609,123 @@ test("mode listeners do not duplicate refreshes or outlive a CSE generation",()=
   h.cse.stop();h.cse.start({},"auto");h.cse.setMode("off");
   assert.deepEqual(modes,["performance"]);
   h.cse.stop();
+});
+
+test("cancelling a queued input callback and deferring nested input keep frame order",()=>{
+  const h=harness(),engine=h.cse,seen=[];
+  const {sidebar,switches,stream}=engine.frames;
+  const cancelled=sidebar.requestAnimationFrame(()=>seen.push("stale"));
+  switches.requestAnimationFrame(()=>{
+    seen.push("switch");
+    sidebar.requestAnimationFrame(()=>seen.push("next"));
+  });
+  sidebar.cancelAnimationFrame(cancelled);
+  stream.requestAnimationFrame(()=>seen.push("stream"));
+  h.run(16);
+  assert.deepEqual(seen,["switch","stream"]);
+  h.run(32);
+  assert.deepEqual(seen,["switch","stream","next"]);
+  assert.equal(engine.snapshot().inputFrames,2);
+  assert.equal(engine.snapshot().pendingTasks,0);
+  engine.stop();
+});
+
+function desktopHarness({hidden=false, focused=true, mode="auto"}={}) {
+  const frames = new Map(), timers = new Map(), listeners = new Set();
+  let stamp = 0, serial = 0;
+  function target() {
+    const handlers = new Map();
+    return {
+      addEventListener(type, fn, opts) {
+        handlers.set(type, fn);
+        listeners.add(fn);
+      },
+      removeEventListener(type, fn) {
+        if (handlers.get(type) === fn) handlers.delete(type);
+        listeners.delete(fn);
+      },
+      emit(type) { handlers.get(type)?.(); },
+    };
+  }
+  const doc = {...target(),body:{},hidden,hasFocus:()=>focused};
+  const env = {...target(),document:doc,performance:{now:()=>stamp},console,
+    requestAnimationFrame(fn) { frames.set(serial, fn); return serial++; },
+    cancelAnimationFrame(id) { frames.delete(id); },
+    setTimeout(fn,delay) { timers.set(serial,{fn, due:stamp+delay}); return serial++; },
+    clearTimeout(id) { timers.delete(id); },
+  };
+  const engine=api.createCse(env);
+  const stop=engine.start({},mode);
+  function step(ms=5) {
+    stamp+=ms;
+    const ready=[...frames];
+    for (const [id,{fn,due}] of [...timers]) if (due<=stamp && timers.delete(id)) fn();
+    for (const [id,fn] of ready) if (frames.delete(id)) fn(stamp);
+    assert.ok(frames.size+timers.size<=1,"the clock owns at most one wakeup");
+  }
+  return {engine,stop,step,frames,timers,env,doc,listeners};
+}
+for (const mode of ["auto","quality","performance","off"]) {
+  test("desktop suspension cancels frame id 0, retains the queue and respects both gates in "+mode,()=>{
+    const {engine,stop,step,frames,timers,env,doc,listeners}=desktopHarness({mode});
+    let calls=0;
+    const events=[];
+    engine.onActivity(paused=>events.push(paused));
+    engine.schedule(()=>calls++);
+    assert.ok(frames.has(0));
+    const stale=frames.get(0);
+    env.emit("blur");
+    assert.equal(frames.size+timers.size,0);
+    assert.equal(engine.schedule(()=>calls++),0);
+    stale(1);
+    doc.hidden=true;
+    doc.emit("visibilitychange");
+    env.emit("focus");
+    step();
+    assert.equal(calls,0);
+    doc.hidden=false;
+    doc.emit("visibilitychange");
+    step();
+    assert.equal(calls,1);
+    env.emit("pagehide");
+    env.emit("focus");
+    assert.equal(engine.schedule(()=>calls++),0);
+    env.emit("pageshow");
+    assert.deepEqual(events,[true,false,true,false]);
+    engine.schedule(()=>calls++);
+    stop();
+    step();
+    assert.equal(calls,1);
+    assert.equal(listeners.size+timers.size+frames.size,0);
+  });
+}
+test("initially backgrounded webview stays dormant, input wakes a capped 200 Hz loop",()=>{
+  const {engine,stop,step,frames,timers,env,doc,listeners}=desktopHarness({hidden:true,focused:false});
+  let count=0;
+  const loop=()=>{count++;engine.schedule(loop)};
+  doc.hidden=false;
+  doc.emit("visibilitychange");
+  assert.equal(engine.schedule(loop),0);
+  env.emit("focus");
+  step(19990);
+  engine.schedule(loop);
+  step();
+  assert.equal(count,1);
+  for (let i=0;i<200;i++) step();
+  assert.ok(count-1>0 && count-1<=30);
+  assert.ok(engine.snapshot().desktop.idle);
+  for (let i=0; i<10 && !timers.size; i++) step();
+  assert.equal(timers.size,1);
+  const before=count;
+  doc.emit("wheel");
+  assert.equal(timers.size,0);
+  assert.equal(frames.size,1);
+  for (let i=0;i<200;i++) step();
+  assert.equal(count-before,200);
+  step(20001);
+  assert.equal(timers.size,1);
+  env.emit("blur");
+  assert.equal(frames.size+timers.size,0);
+  stop();
+  assert.equal(listeners.size+timers.size+frames.size,0);
 });

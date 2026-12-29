@@ -222,20 +222,20 @@ test("running seat picks the state the host names, per activity", () => {
     // The mount frame is still the neutral think pose; the redirect is blended.
     const want = poseFor("think", 0);
     for (let i = 0; i < 3; i++) {
-      assert.equal(dots[i].getAttribute("cx"), want[i].cx.toFixed(2), `${activity} dot ${i} x`);
+      assert.equal(dotValue(dots[i],"cx"), want[i].cx.toFixed(2), `${activity} dot ${i} x`);
     }
     // Once the blend window is over the indicator rides the mapped curve.
     pump(ctx, 22);
     const curve = poseFor(expected, (ctx.time / 1000 / periodOf(expected)) % 1);
-    const rendered = dotsOf(span).slice(0, curve.length).map((d) => Number(d.getAttribute("cx")));
+    const rendered = dotsOf(span).slice(0, curve.length).map((d) => Number(dotValue(d,"cx")));
     assert.ok(
       rendered.every((x, i) => Math.abs(x - curve[i].cx) < 8),
       `${activity}: expected ${expected} curve, got ${rendered}`,
     );
     if (expected === "code") {
-      assert.ok(Number(dotsOf(span)[3].getAttribute("rx")) > 3, "code activates 4th dot");
+      assert.ok(Number(dotValue(dotsOf(span)[3],"rx")) > 3, "code activates 4th dot");
     } else {
-      assert.equal(dotsOf(span)[3].getAttribute("rx"), "0.00", `${expected} hides 4th dot`);
+      assert.equal(dotValue(dotsOf(span)[3],"rx"), "0.00", `${expected} hides 4th dot`);
     }
     const keys = dots.map((d) => d);
     pump(ctx, 3);
@@ -256,7 +256,7 @@ test("activity change redirects the same nodes without replaying frame zero", ()
   pump(ctx, 12);
   const span = seat.seat.querySelector(".cs-thinking");
   const dots = dotsOf(span);
-  const beforeCx = dots.map((d) => Number(d.getAttribute("cx")));
+  const beforeCx = dots.map((d) => Number(dotValue(d,"cx")));
   const beforeNodes = [...dots];
 
   // The host switches the tool: search -> write.
@@ -273,17 +273,17 @@ test("activity change redirects the same nodes without replaying frame zero", ()
   const writePhase0 = poseFor("write", 0);
   const jumped = afterNodes
     .slice(0, writePhase0.length)
-    .every((d, i) => Math.abs(Number(d.getAttribute("cx")) - writePhase0[i].cx) < 0.01);
+    .every((d, i) => Math.abs(Number(dotValue(d,"cx")) - writePhase0[i].cx) < 0.01);
   assert.equal(jumped, false, "the indicator must not snap to the new curve");
 
   pump(ctx, 1);
-  const afterCx = afterNodes.map((d) => Number(d.getAttribute("cx")));
+  const afterCx = afterNodes.map((d) => Number(dotValue(d,"cx")));
   const step = Math.max(...afterCx.map((cx, i) => Math.abs(cx - beforeCx[i])));
   assert.ok(step < 4.2, `one frame moved ${step}px, which is a jump`);
 
   // After the blend window the indicator must be riding the new curve.
   pump(ctx, 24);
-  const settled = afterNodes.map((d) => Number(d.getAttribute("cx")));
+  const settled = afterNodes.map((d) => Number(dotValue(d,"cx")));
   const onWrite = poseFor("write", 0.2);
   assert.ok(
     Math.abs(settled[0] - onWrite[0].cx) < 6,
@@ -423,3 +423,10 @@ test("process body churn is isolated from activity and step replacement", () => 
   assert.equal(filter({type:"attributes",attributeName:"data-process-activity",target:btn}),true);
   dispose();
 });
+
+function dotValue(dot, axis) {
+  const matrix = dot.getAttribute("transform").slice(7,-1).split(" ");
+  assert.equal(matrix.length,6);
+  assert.equal(dot.getAttribute("rx"),"1");
+  return matrix[axis==="cx" ? 4 : 0];
+}

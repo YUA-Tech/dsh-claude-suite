@@ -1,9 +1,10 @@
+import { indexSelectors } from "./indexSelectors.mjs";
 import {poolLiterals} from "./literals.mjs";
 import {privateBindings} from "./privateBindings.mjs";
 import { writeBuildManifest } from "./buildManifest.mjs";
 import { expandRanges } from "../../src/engine/fontRanges.js";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import {
   NOTO_SERIF_SC_FILES,
   NOTO_SERIF_SC_VERSION,
@@ -148,6 +149,9 @@ const assets = {
           path,
           transform(readFileSync(path, "utf8"), {
             loader: "css",
+            // Expand nested state rules on switches so the rightmost
+            // selector remains keyed by an actual element on every path.
+            supported: basename(path) === "switches.css" ? { nesting: false } : {},
             minifyWhitespace: true,
             minifySyntax: true,
             legalComments: "inline",
@@ -157,7 +161,7 @@ const assets = {
       const result = await cssJobs.get(path);
       return {
         loader: "js",
-        contents: `import expand from "suite:css-words"; export default expand(${JSON.stringify(encodeCss(result.code))})`,
+        contents: `import expand from "suite:css-words"; export default expand(${JSON.stringify(encodeCss(indexSelectors(result.code)))})`,
         warnings: result.warnings,
       };
     });

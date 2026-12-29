@@ -227,3 +227,13 @@ test("desktop multi-plugin combo URL still resolves the pinned deferred chunk re
   appended[0].onload();
   assert.equal((await pending).build, "current");
 });
+
+test("DSH web combo does not probe the desktop sibling before the pinned web route", async () => {
+  const {env,appended,init}=await harness(CHUNK,"http://host.invalid/plugins/??dsh-claude-suite/client.js&rev=web1");
+  const ready=init.ensure();
+  assert.equal(appended[0].src,CHUNK.route);
+  env.__CLAUDE_SUITE_LAZY__={loaded:true};
+  appended[0].onload();
+  assert.equal((await ready).loaded,true);
+  assert.equal(appended.length,1);
+});

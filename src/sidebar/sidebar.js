@@ -403,6 +403,7 @@ export default function initSidebar(
       deletionStatus = createFlagSource("checking"),
       b = createFlagSource(null),
       u = createSidebarActions({
+        cse: X,
         ctx: f,
         env: N,
         getSessions: a,
@@ -509,6 +510,7 @@ export default function initSidebar(
               kind: "list",
               scope: "root",
             },
+            "sidebar.workspaces.header.action": { kind: "list", scope: "root" },
             "sidebar.workspaces.directoryFlow": {
               kind: "single",
               scope: "root",

@@ -466,7 +466,7 @@ export default function initCreateStudio() {
           "div",
           {
             className: "csp-pills cs-studio-presets",
-            ref: capsuleRef(),
+            ref: capsuleRef(ctx?.cse?.frames?.switches),
             role: "group",
             "aria-label": t("动效风格预设", "Motion presets"),
           },
@@ -720,7 +720,7 @@ export default function initCreateStudio() {
       disabled,
       curve,
       stagger,
-      capsuleRef,
+      capsuleRef: () => capsuleRef(ctx?.cse?.frames?.switches),
       springCapsule,
       installSwitchDrag,
       speed: () => value.speed,

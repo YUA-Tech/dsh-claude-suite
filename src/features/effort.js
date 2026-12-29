@@ -46,7 +46,7 @@ export default function initEffort(
   }
   const j = 0.62,
     G = 3,
-    o = 1000 / 30,
+    o = 1000 / 15,
     y = Object.freeze({
       off: {
         id: "off",
@@ -599,7 +599,7 @@ export default function initEffort(
           }
           We.textContent = "";
         },
-        Rt = () => document.visibilityState === "hidden",
+        Rt = () => F.paused?.() || document.visibilityState === "hidden",
         rt = (_e = !1) => {
           const it = At[selectedIdx] || At[0];
           if (!(selectedIdx === At.length - 1)) {
@@ -1170,7 +1170,7 @@ export default function initEffort(
           ? new C.ResizeObserver(() => {
               if (!Ae.isConnected) return;
               ha = Be.clientWidth || 0;
-              P.width = canvas.clientWidth;
+              P.width = canvas.clientWidth || 228;
               if (Da !== null) {
                 Xt = Be.getBoundingClientRect();
                 xa = ha || Xt.width || 0;

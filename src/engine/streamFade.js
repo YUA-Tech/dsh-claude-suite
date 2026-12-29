@@ -228,7 +228,7 @@ export function createStreamFadeController({ env, cse, studio, media } = {}) {
   // document keeps a highlight registration and a stylesheet for a controller
   // nobody owns any more.
   let disposed = false;
-  let taskId = 0, flushingEdits = false;
+  let taskId = 0, timer = null, flushingEdits = false;
   let bucketsRegistered = false;
   let styleMounted = false;
   let dirtyPaint = false;
@@ -321,6 +321,10 @@ export function createStreamFadeController({ env, cse, studio, media } = {}) {
 
   function mountFadeStyle() {
     if (styleMounted || !doc?.head || typeof doc.createElement !== "function") return;
+    // DSH's theme presenter reads computed style on every <style> insertion.
+    // The installed theme already contains the rules. Keep the standalone
+    // stylesheet path for a disabled theme or an independent controller.
+    if (doc.head.querySelector?.("style[data-cs-theme]")) return;
     sharedStyle(doc).mount(FADE_HIGHLIGHT_CSS);
     styleMounted = true;
   }
@@ -367,7 +371,12 @@ export function createStreamFadeController({ env, cse, studio, media } = {}) {
     return policy !== "off" && policy !== "quiet";
   }
 
+  function cancelWait() {
+    if (timer != null) env.clearTimeout(timer);
+    timer = null;
+  }
   function stopFrame() {
+    cancelWait();
     if (taskId && cse?.cancel) cse.cancel(taskId);
     taskId = 0;
   }
@@ -543,7 +552,10 @@ export function createStreamFadeController({ env, cse, studio, media } = {}) {
     if (touchedCount > stats.bucketNamesMax) stats.bucketNamesMax = touchedCount;
 
     if (activeCount > 0 && cse?.schedule) {
-      taskId = cse.schedule(runPaint, "mixed");
+      // Only sleep for a fading tail. Fresh edits always win the next paint.
+      if (env.setTimeout && env.clearTimeout)
+        timer = env.setTimeout(schedulePaint, pressureLevel ? 24 : 12);
+      else taskId = cse.schedule(runPaint, "mixed");
     } else if (activeCount === 0 && !roots.size) {
       // Keep the sheet and empty buckets stable between chunks of one response.
       // No RAF runs while the stream is idle.
@@ -578,7 +590,9 @@ export function createStreamFadeController({ env, cse, studio, media } = {}) {
   function runPaint() { return paintNow(); }
 
   function schedulePaint() {
-    if (taskId || flushingEdits || !canRun()) return;
+    if (taskId || flushingEdits) return;
+    cancelWait();
+    if (!canRun()) return;
     if (cse?.schedule) taskId = cse.schedule(runPaint, "mixed");
     else paintNow();
   }

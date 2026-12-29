@@ -15,7 +15,7 @@ export function createExitRef(env, cse, onChange) {
     current = null;
     const doc = env.document;
     if (
-      !source?.isConnected ||
+      cse?.paused?.() || !source?.isConnected ||
       !source.animate ||
       doc.visibilityState !== "visible"
     )
@@ -54,7 +54,6 @@ export function createExitRef(env, cse, onChange) {
         margin: "0",
         overflow: "hidden",
         contain: "layout paint",
-        willChange: "translate, scale, opacity",
         backfaceVisibility: "hidden",
         pointerEvents: "none",
         animation: "none",
@@ -69,8 +68,7 @@ export function createExitRef(env, cse, onChange) {
       (clone.remove(), ghost === clone && (ghost = null));
     };
     try {
-      clone
-        .animate(
+      cse.motion.animate(clone,
           [
             {
               opacity: 1,
@@ -87,7 +85,7 @@ export function createExitRef(env, cse, onChange) {
             duration: 155 * scale,
             easing: "cubic-bezier(.32,0,.67,0)",
             fill: "forwards",
-          },
+          }, "sidebar-exit",
         )
         .finished.then(finish, finish);
     } catch {

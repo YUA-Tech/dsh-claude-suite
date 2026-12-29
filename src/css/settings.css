@@ -83,8 +83,7 @@ body [data-shortcut-modal="settings"] {
       box-shadow: none;
     }
     @media (prefers-reduced-motion: no-preference) {
-      transition: background-color calc(135ms * var(--motion, 1)) var(--claude-field-ease, ease-out),
-        box-shadow calc(145ms * var(--motion, 1)) var(--claude-field-ease, ease-out);
+      transition: none;
     }
     @media (prefers-contrast: more) {
       &:focus-visible {
@@ -150,8 +149,7 @@ body [data-shortcut-modal="settings"] {
       box-shadow: none !important;
     }
     @media (prefers-reduced-motion: no-preference) {
-      transition: background-color var(--claude-surface-transition, 140ms ease),
-        box-shadow var(--claude-surface-transition, 140ms ease);
+      transition: none;
     }
   }
 }
@@ -201,7 +199,7 @@ body [data-shortcut-modal="settings"] {
 
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
   :root[data-cs-motion="on"]:not([data-cs-paused],[data-cs-disabled~="theme"],[data-claude-cse-motion-policy="quiet"]) [data-shortcut-modal="settings"] button[class*="_themeCube"] {
-    transition:background-color calc(250ms * var(--motion,1)) ease,color calc(220ms * var(--motion,1)) ease,scale calc(210ms * var(--motion,1)) cubic-bezier(.2,.78,.34,1);
+    transition:scale calc(210ms * var(--motion,1)) cubic-bezier(.2,.78,.34,1);
     &:active {scale:.975}
     & svg {transition:transform calc(410ms * var(--motion,1)) cubic-bezier(.24,.8,.25,1.18)}
     &:hover svg {transform:translateY(-1px) scale(1.08)}

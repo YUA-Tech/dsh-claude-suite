@@ -1,255 +1,183 @@
-export default function initControls(selectorsModule) {
-  const { isComposing } = selectorsModule,
-    Le = [
-      [
-        "groupBy",
-        "view",
-        [
-          ["projects", "viewProjects"],
-          ["flat", "viewFlat"],
-          ["time", "viewTime"],
-        ],
-      ],
-      [
-        "orderBy",
-        "order",
-        [
-          ["manual", "orderManual"],
-          ["recent", "orderRecent"],
-        ],
-      ],
-      [
-        "archiveFilter",
-        "archive",
-        [
-          ["hide", "hideArchived"],
-          ["show", "showAllArchived"],
-          ["only", "onlyArchived"],
-        ],
-      ],
-      [
-        "density",
-        "density",
-        [
-          ["compact", "densityCompact"],
-          ["standard", "densityStandard"],
-          ["comfortable", "densityComfortable"],
-        ],
-      ],
-    ];
-  function createSidebarControls(React, ue, ye) {
-    const createElement = React.createElement,
-      document = ue.document;
-    function ViewOptions({
-      t: te,
-      view: I,
-      order: V,
-      archive: f,
-      density: p = "standard",
-      selectMode: N = !1,
-      disabled: X,
-      onPick: q,
-      onToggleBatch: j,
-    }) {
-      const G = React.useRef(null),
-        _ = React.useRef(null),
-        [s, h] = React.useState(!1),
-        a = (t = !1) => {
-          (h(!1),
-            t &&
-              G.current?.focus({
-                preventScroll: !0,
-              }));
-        };
-      (React.useEffect(() => {
-        if (!s) return;
-        _.current?.querySelector('[aria-checked="true"]')?.focus({
-          preventScroll: !0,
-        });
-        const t = (y) => {
-            !_.current?.contains(y.target) &&
-              !G.current?.contains(y.target) &&
-              a();
-          },
-          o = () => a(!0);
-        return (
-          document.addEventListener("pointerdown", t, !0),
-          ue.addEventListener("resize", o),
-          () => {
-            (document.removeEventListener("pointerdown", t, !0),
-              ue.removeEventListener("resize", o));
-          }
-        );
-      }, [s]),
-        React.useEffect(() => {
-          X && h(!1);
-        }, [X]));
-      const v = {
-          view: I,
-          order: V,
-          archive: f,
-          density: p,
-        },
-        r = s ? G.current?.getBoundingClientRect() : null,
-        side = r ? G.current?.closest?.("nav.csb")?.getBoundingClientRect?.() : null,
-        z = r ? ue.innerHeight - r.bottom - 12 : 0,
-        Y = r ? r.top - 12 : 0,
-        H = z >= 420 || z >= Y,
-        K = Math.min(440, Math.max(80, H ? z : Y)),
-        b = Math.min(274, Math.max(0, (side ? side.width : ue.innerWidth) - 16)),
-        u = r
-          ? {
-              left: Math.max((side?.left ?? 0) + 8, Math.min(r.right - b, (side?.right ?? ue.innerWidth) - b - 8)),
-              ...(H
-                ? {
-                    top: r.bottom + 4,
-                  }
-                : {
-                    bottom: ue.innerHeight - r.top + 4,
-                  }),
-              maxHeight: K,
-              width: b,
-            }
-          : void 0;
-      return createElement(
-        React.Fragment,
-        null,
-        createElement(
-          "button",
-          {
-            type: "button",
-            ref: G,
-            className: "csb-sec-btn csb-options-trigger" + (N ? " is-on" : ""),
-            title: te("viewOptions"),
-            "aria-label": te("viewOptions"),
-            "aria-haspopup": "menu",
-            "aria-expanded": s,
-            disabled: X,
-            onClick: () => h((t) => !t),
-            onKeyDown: (event) => {
-              event.key !== "ArrowDown" ||
-                isComposing(event) ||
-                (event.preventDefault(), h(!0));
-            },
-          },
-          createElement(ye.ViewOptionsIcon, { active: N }),
-        ),
-        s && r
-          ? createElement(
-              "div",
-              {
-                ref: _,
-                className: "csb-menu csb-view-options",
-                role: "menu",
-                "aria-label": te("viewOptions"),
-                style: u,
-                onBlur: (t) => {
-                  !_.current?.contains(t.relatedTarget) &&
-                    !G.current?.contains(t.relatedTarget) &&
-                    a();
-                },
-                onKeyDown: (event) => {
-                  if (isComposing(event)) return;
-                  let o;
-                  const y = [
-                      ..._.current.querySelectorAll(
-                        '[role="menuitemradio"], [role="menuitem"]',
-                      ),
-                    ],
-                    x = y.indexOf(document.activeElement);
-                  if (event.key === "ArrowDown" || event.key === "ArrowRight") o = (x + 1) % y.length;
-                  else if (event.key === "ArrowUp" || event.key === "ArrowLeft")
-                    o = (x + y.length - 1) % y.length;
-                  else if (event.key === "Home") o = 0;
-                  else if (event.key === "End") o = y.length - 1;
-                  else if (event.key === "Escape") a(!0);
-                  else return;
-                  (event.preventDefault(), event.stopPropagation(), y[o]?.focus());
-                },
-              },
-              Le.map(([t, o, y]) =>
-                createElement(
-                  "div",
-                  {
-                    key: o,
-                    "data-choice": o,
-                    role: "group",
-                    "aria-label": te(t),
-                  },
-                  createElement(
-                    "div",
-                    {
-                      className: "csb-view-options-label",
-                      "aria-hidden": !0,
-                    },
-                    te(t),
-                  ),
-                  y.map(([x, L]) =>
-                    createElement(
-                      "button",
-                      {
-                        key: x,
-                        type: "button",
-                        role: "menuitemradio",
-                        "aria-checked": v[o] === x,
-                        tabIndex: -1,
-                        className: "csb-menu-item",
-                        onClick: () => {
-                          (a(!0), q(o, x));
-                        },
-                      },
-                      createElement(
-                        "span",
-                        {
-                          className: "csb-view-option-text",
-                        },
-                        te(L),
-                      ),
+const groups = [
+  ["groupBy", "view", [
+    ["projects", "viewProjects", "M3 7V5q0-2 2-2h5l3 3h6q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7ZM3 10h18"],
+    ["tree", "viewTree", "M3 3h9v6H3zM12 15h9v6h-9zM6 9v7q0 2 2 2h4"],
+    ["flat", "viewFlat", "M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"],
+    ["time", "viewTime", "M4 11a8.5 8.5 0 1 1 2 7M4 5v6h6m2-4v6l3 2"],
+  ]],
+  ["orderBy", "order", [
+    ["manual", "orderManual", "M7 20V4L3 8m4-4 4 4m6-4v16l4-4m-4 4-4-4"],
+    ["recent", "orderRecent", "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"],
+  ]],
+  ["archiveFilter", "archive", [
+    ["hide", "hideArchived", "M3 3l18 18M9 4h12v5h-6M5 5H3v4h6m-4 0v10q0 1 1 1h11m2-5V9"],
+    ["show", "showAllArchived", "M4 4h16q2 0 2 2v10q0 2-2 2H9l-5 3v-3q-2 0-2-2V6q0-2 2-2ZM7 9h10M7 13h6"],
+    ["only", "onlyArchived", "M3 4h18v5H3zM5 9v10q0 1 1 1h12q1 0 1-1V9M10 13h4"],
+  ]],
+  ["density", "density", [
+    ["compact", "densityCompact", "M3 8h18M3 12h18M3 16h18"],
+    ["standard", "densityStandard", "M3 6h18M3 12h18M3 18h18"],
+    ["comfortable", "densityComfortable", "M3 4h18M3 12h18M3 20h18"],
+  ]],
+];
 
-                    ),
-                  ),
-                ),
-              ),
-              typeof j == "function"
-                ? createElement(
-                    "div",
-                    {
-                      key: "batch-group",
-                      role: "group",
-                    },
-                    createElement(
-                      "button",
-                      {
-                        type: "button",
-                        role: "menuitem",
-                        tabIndex: -1,
-                        className: "csb-menu-item" + (N ? " is-on" : ""),
-                        onClick: () => {
-                          (a(!0), j());
-                        },
-                      },
-                      createElement(
-                        "span",
-                        {
-                          className: "csb-menu-icon",
-                          "aria-hidden": !0,
-                        },
-                        createElement(ye.BatchIcon, {
-                          active: N,
-                        }),
-                      ),
-                      createElement(
-                        "span",
-                        {
-                          className: "csb-view-option-text",
-                        },
-                        te(N ? "exitSelection" : "selectSessions"),
-                      ),
-                    ),
-                  )
-                : null,
-            )
-          : null,
+export default function initControls({ isComposing }) {
+  function createSidebarControls(React, ue, ye, cse, cssCompute) {
+    const clock = cse?.frames?.sidebar ?? ue;
+    const createElement = React.createElement, document = ue.document;
+    const icon = (path, name, size = 16) => ye.opticalIcon?.([path], size, name, 1.1);
+    function ViewOptions({
+      t, view, order, archive, density = "standard", counts,
+      selectMode, disabled, onPick, onToggleBatch, onReset,
+    }) {
+      const trigger = React.useRef(null), menu = React.useRef(null);
+      const [open, setOpen] = React.useState(false);
+      const location = React.useRef(null);
+      const [, redraw] = React.useState(0);
+      const measure = () => {
+        const anchor = trigger.current;
+        if (!anchor || anchor.isConnected === false) return null;
+        const rail = anchor.closest?.("nav.csb");
+        const rect = el => cse?.geometry?.rect ? cse.geometry.rect(el) : el.getBoundingClientRect();
+        return { anchor, trigger: rect(anchor), rail: rail && rect(rail) };
+      };
+      const show = () => {
+        location.current = measure();
+        setOpen(!!location.current);
+      };
+      const close = restore => {
+        location.current = null;
+        setOpen(false);
+        if (restore) trigger.current?.focus({ preventScroll: true });
+      };
+      React.useEffect(() => {
+        if (!open) return;
+        menu.current?.querySelector('[aria-checked="true"]')?.focus();
+        const outside = event => {
+          if (!menu.current?.contains(event.target) && !trigger.current?.contains(event.target)) close();
+        };
+        let frame = 0;
+        const commit = next => {
+          frame = 0;
+          if (!next || next.anchor !== trigger.current) return close();
+          location.current = next;
+          redraw(n => n + 1);
+        };
+        const invalidate = () => {
+          if (frame) return;
+          if (cse?.schedulePipeline) frame = cse.schedulePipeline(measure, null, commit);
+          else commit(measure());
+        };
+        const onScroll = event => {
+          if (event.target === document || event.target?.contains?.(trigger.current)) invalidate();
+        };
+        const observer = ue.ResizeObserver && new ue.ResizeObserver(invalidate);
+        if (trigger.current) {
+          observer?.observe(trigger.current);
+          const rail = trigger.current.closest?.("nav.csb");
+          if (rail) observer?.observe(rail);
+        }
+        const offTheme = cssCompute?.onInvalidate?.(invalidate);
+        const offActivity = cse?.onActivity?.(paused => { if (!paused) invalidate(); });
+        document.addEventListener("scroll", onScroll, true);
+        document.addEventListener("pointerdown", outside, true);
+        ue.addEventListener("resize", invalidate);
+        return () => {
+          observer?.disconnect();
+          offTheme?.();
+          offActivity?.();
+          if (frame) cse.cancel(frame);
+          document.removeEventListener("scroll", onScroll, true);
+          document.removeEventListener("pointerdown", outside, true);
+          ue.removeEventListener("resize", invalidate);
+        };
+      }, [open]);
+      React.useEffect(() => { if (disabled) close(); }, [disabled]);
+
+      const values = { view, order, archive, density };
+      const cached = open && location.current, rect = cached?.trigger, side = cached?.rail;
+      const below = rect ? ue.innerHeight - rect.bottom - 12 : 0;
+      const above = rect ? rect.top - Math.max(0, side?.top || 0) - 12 : 0;
+      const down = below >= 430 || below >= above;
+      const left = Math.max(0, side?.left ?? 0) + 8;
+      const right = Math.min(ue.innerWidth, side?.right ?? ue.innerWidth) - 8;
+      const width = Math.min(274, Math.max(0, right - left));
+      const style = rect && {
+        left: Math.max(left, Math.min(rect.right - width, right - width)),
+        ...(down ? { top: rect.bottom + 4 } : { bottom: ue.innerHeight - rect.top + 4 }),
+        maxHeight: Math.max(0, down ? below : above),
+        width,
+      };
+      const navigate = event => {
+        if (isComposing(event)) return;
+        const { key } = event;
+        if (key === "Tab") { close(true); return; }
+        if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End", "Escape"].includes(key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (key === "Escape") return close(true);
+        const items = [...menu.current.querySelectorAll("button:not(:disabled)")];
+        const index = items.indexOf(document.activeElement);
+        const row = document.activeElement?.parentElement;
+        const grid = row?.dataset?.choice === "view";
+        const firstRow = grid && [...row.querySelectorAll("button[role=menuitemradio]")].indexOf(document.activeElement) < 2;
+        const step = key === "ArrowDown" ? (firstRow ? 2 : 1) :
+          key === "ArrowUp" ? (grid && !firstRow ? -2 : -1) : key === "ArrowRight" ? 1 : -1;
+        items[key === "Home" ? 0 : key === "End" ? items.length - 1 :
+          (index + step + items.length) % items.length]?.focus();
+      };
+      // A button can change selection repeatedly without unmounting. Keep its
+      // elevation tied to aria-checked instead of a one-time surface mark.
+      const button = { type: "button", tabIndex: -1, className: "csb-menu-item", "data-claude-soft-exempt": "" };
+      return createElement(React.Fragment, null,
+        createElement("button", {
+          type: "button", ref: trigger,
+          className: "csb-sec-btn csb-options-trigger" + (selectMode || open ? " is-on" : ""),
+          title: t("viewOptions"), "aria-label": t("viewOptions"),
+          "aria-haspopup": "menu", "aria-expanded": open, disabled,
+          onClick: () => open ? close() : show(),
+          onKeyDown: event => {
+            if (event.key === "ArrowDown" && !isComposing(event)) {
+              event.preventDefault();
+              show();
+            }
+          },
+        }, createElement(ye.ViewOptionsIcon, { active: open || selectMode })),
+        rect ? createElement("div", {
+          ref: menu, className: "csb-menu csb-view-options", role: "menu",
+          "aria-label": t("viewOptions"), style, onKeyDown: navigate,
+          "data-tight": style.maxHeight < 430 || width < 236 ? "" : undefined,
+          onBlur: event => {
+            if (!menu.current?.contains(event.relatedTarget) && !trigger.current?.contains(event.relatedTarget)) close();
+          },
+        },
+        groups.map(([label, name, choices]) =>
+          createElement("div", { key: name, "data-choice": name, role: "group", "aria-label": t(label) },
+            createElement("div", { className: "csb-view-options-label" },
+              createElement("span", { "aria-hidden": true }, t(label)),
+              name === "view" && onReset && createElement("button", {
+                ...button, className: "csb-view-reset", role: "menuitem", onClick: onReset,
+              }, icon("M4 10a8 8 0 1 1 1 7M4 4v6h6", "reset", 13), t("resetView"))),
+            choices.map(([value, copy, path]) => {
+              const selected = values[name] === value;
+              const filter = name === "archive";
+              return createElement("button", {
+                ...button, key: value, role: "menuitemradio", "aria-checked": selected,
+                "data-value": value,
+                onClick: () => { if (!selected) onPick(name, value); },
+              }, icon(path, value),
+              createElement("span", { className: "csb-view-option-text" }, t(copy)),
+              filter && counts && createElement("span", { className: "csb-view-count" }, counts[value]),
+              filter && createElement("span", { className: "csb-view-check" },
+                selected && icon("m4 12 5 5L20 6", "check", 15)));
+            }),
+          ),
+        ),
+        onToggleBatch && createElement("button", {
+          ...button, role: "menuitem", className: "csb-menu-item csb-view-batch",
+          onClick: () => { close(true); onToggleBatch(); },
+        }, createElement(ye.BatchIcon, { active: selectMode }), t(selectMode ? "exitSelection" : "selectSessions")),
+        ) : null,
       );
     }
     function WorkspaceDialog({
@@ -292,7 +220,7 @@ export default function initControls(selectorsModule) {
       }, []);
       const u = () => {
           (V(),
-            ue.requestAnimationFrame?.(() => {
+            clock.requestAnimationFrame?.(() => {
               if (
                 document.activeElement &&
                 document.activeElement !== document.body &&
@@ -414,7 +342,7 @@ export default function initControls(selectorsModule) {
                             const y = await te.pickWorkspacePath();
                             (y && G.current && z(y),
                               G.current &&
-                                ue.requestAnimationFrame?.(() =>
+                                clock.requestAnimationFrame?.(() =>
                                   X.current?.focus(),
                                 ));
                           });

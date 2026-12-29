@@ -185,7 +185,7 @@ test("search filters and highlights matches, Escape restores rows", () => {
   s.button("searchPlaceholder").onClick();
   s.render();
   const input = () => s.all("csb-search-input")[0].props;
-  input().onChange({ target: { value: "ET" } });
+  input().onChange({ target: { value: "E\0T" } });
   s.render();
   assert.equal(s.titles().length, 1);
   assert.equal(s.titles()[0].children.flat()[1].children[0], "et");
@@ -481,14 +481,14 @@ test("sidebar preferences recover corrupt data and preserve manual order without
   let raw = "bad";
   const api = storage(),
     env = { localStorage: { getItem: () => raw, setItem: (_, s) => (raw = s) } };
-  assert.equal(api.readSidebarPrefs(env).view, "time");
+  assert.equal(api.readSidebarPrefs(env).view, "projects");
   api.saveSidebarPrefs("tree", ["a", null, "a", "b"], "compact", env, {
     archiveFilter: "show",
     orderBy: "manual",
     manualOrder: ["c", "b"],
   });
   assert.deepEqual(api.readSidebarPrefs(env), {
-    view: "projects",
+    view: "tree",
     density: "compact",
     archiveFilter: "show",
     orderBy: "manual",
@@ -541,8 +541,17 @@ test("pending interactions, blanks, running and retained sessions cannot be bulk
     ]);
   assert.deepEqual([...api.pruneSidebarSelection(selected, visible)], ["a"]);
 });
-test("project folding hides nested rows and filtering limits the workspace", () => {
+test("independent workspaces keep nested folders visible on collapse", () => {
   const s = sidebar("projects");
+  s.workspaces.items[0].path = "C:/Root";
+  s.workspaces.items.push({ workspaceId: "child", path: "c:/root/sub", title: "Sub", sessionIds: ["b"] });
+  s.render();
+  s.button("C:/Root").onClick();
+  s.render();
+  assert.ok(s.titles().includes("Beta"));
+});
+test("tree folding hides nested rows and filtering limits the workspace", () => {
+  const s = sidebar("tree");
   s.workspaces.items[0].path = "C:/Root";
   s.workspaces.items.push({ id: "child", path: "c:/root/sub", title: "Sub", sessionIds: ["b"] });
   s.render();

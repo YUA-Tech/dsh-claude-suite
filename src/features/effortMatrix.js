@@ -174,6 +174,7 @@ export function paintMatrix(
 ) {
   if (!canvas?.isConnected) return;
   if (state.canvas !== canvas) {
+    state.fallbackWidth = 0;
     state.canvas = canvas;
     state.ctx = null;
     state.painted = false;
@@ -193,7 +194,7 @@ export function paintMatrix(
   if (!ctx) return;
   const dpr = Math.max(1, Math.min(2, env.devicePixelRatio || 1));
   const width = Math.round(
-    Math.max(1, Math.round(state.width || canvas.clientWidth || 228)) * dpr,
+    Math.max(1, Math.round(state.width || (state.fallbackWidth ||= canvas.clientWidth || 228))) * dpr,
   );
   const height = Math.round(HEIGHT * dpr);
   if (canvas.width !== width) canvas.width = width;

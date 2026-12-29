@@ -1,33 +1,27 @@
-export default function initHistory(
-  cseModule,
-  selectorsModule,
-  domBusModule,
-  domIndexModule,
-) {
+export default function initHistory(cseModule, selectorsModule, domBusModule, domIndexModule) {
   const { nodesMatchSelector } = selectorsModule,
-    { MUTATION_ATTR, MUTATION_CHILD } =
-      cseModule,
+    { MUTATION_ATTR, MUTATION_CHILD } = cseModule,
     { drainObserverRecords } = domBusModule,
     { createDomIndex } = domIndexModule,
-    ye =
+    ROW_SELECTOR =
       '[data-chat-flow-key][data-chat-turn]:is([data-chat-flow-kind="user"], [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"])',
-    B = "#root [data-conversation-scroll]",
-    J = '[data-chat-history="loading"], [data-chat-history="processing"]',
-    m =
+    SCROLL_SELECTOR = "#root [data-conversation-scroll]",
+    LOADING_SELECTOR = '[data-chat-history="loading"], [data-chat-history="processing"]',
+    BUSY_SELECTOR =
       '[data-chat-running]:not([data-chat-running="false"]), [data-chat-motion], ' +
-      J +
+      LOADING_SELECTOR +
       ", [data-pending-steering], [data-submission-echo]",
-    D =
+    HIDDEN_SELECTOR =
       '[hidden], [aria-hidden="true"], [data-turn-process-hidden], [data-turn-process-member], [data-claude-ghost], [data-csu-closing]',
-    te =
+    INTERACTIVE_SELECTOR =
       'details, img, picture, video, audio, iframe, canvas, object, embed, input, textarea, select, [contenteditable]:not([contenteditable="false" i]), [data-pending-steering], [data-submission-echo], [role="dialog"], [role="menu"]',
-    I =
+    STRUCTURE_SELECTOR =
       '[data-chat-flow], [data-slot="conversation.chat.flow"], [data-conversation-scroll], [data-chat-flow-key][data-chat-turn]',
-    V = 2e3,
-    f = "data-cse-history-measured",
-    p = "--cse-history-block",
-    N = /^\d+$/,
-    X = new Set([
+    MAX_ROWS = 2e3,
+    MEASURED_ATTR = "data-cse-history-measured",
+    INTRINSIC_PROP = "--cse-history-block",
+    TURN_ID = /^\d+$/,
+    INDEX_ATTRS = new Set([
       "data-chat-flow",
       "data-slot",
       "data-conversation-scroll",
@@ -42,7 +36,7 @@ export default function initHistory(
       "data-claude-ghost",
       "data-csu-closing",
     ]),
-    q = new Set([
+    SCOPE_ATTRS = new Set([
       "data-conversation-scroll",
       "hidden",
       "aria-hidden",
@@ -51,7 +45,9 @@ export default function initHistory(
       "data-turn-process-hidden",
       "data-turn-process-member",
     ]),
-    j = new Set([
+    GLOBAL_ATTRS = new Set([
+      "data-dockkit-pane-active",
+      "data-conversation-session",
       "hidden",
       "aria-hidden",
       "data-conversation-scroll",
@@ -60,9 +56,9 @@ export default function initHistory(
       "data-claude-ghost",
       "data-csu-closing",
     ]),
-    G = new Set(["block", "flex", "grid", "flow-root"]),
-    _ = new Set(["style", "class"]),
-    s = [
+    LAYOUT_TYPES = new Set(["block", "flex", "grid", "flow-root"]),
+    PRESENTATION_ATTRS = new Set(["style", "class"]),
+    OBSERVED_ATTRS = [
       "data-chat-running",
       "data-chat-flow",
       "data-slot",
@@ -87,89 +83,90 @@ export default function initHistory(
       "role",
       "contenteditable",
     ];
-  function h(v, r) {
+  function changedSubtree(v, r) {
     return v.type !== "childList"
       ? !1
-      : nodesMatchSelector(v.addedNodes, r) ||
-          nodesMatchSelector(v.removedNodes, r);
+      : nodesMatchSelector(v.addedNodes, r) || nodesMatchSelector(v.removedNodes, r);
   }
-  function installHistoryLayout(v, r, z, Y, H = null, K = null) {
-    const document = v.document,
-      u = r.resources.scope();
-    let t = !1,
-      o = null,
-      y = null,
-      x = 0,
-      L = null,
-      l = null,
-      c = null,
-      d = null,
-      A = null,
-      R = null,
-      Z = 0,
-      fe = null,
-      T = 0,
-      xe = -1,
-      Te = !1,
-      $e = null,
-      et = null;
+  function installHistoryLayout(env, cse, subscribeDom, preferences, stream = null, spatial = null) {
+    const document = env.document,
+      resources = cse.resources.scope();
+    let disposed = !1,
+      themeObserver = null,
+      scroller = null,
+      scanTask = 0,
+      rowObserver = null,
+      mutationObserver = null,
+      widthObserver = null,
+      unsubscribeDom = null,
+      historyStyle = null,
+      lastWidth = null,
+      measureTask = 0,
+      scanRows = null,
+      cursor = 0,
+      protectedTurn = -1,
+      observingText = !1,
+      handleMutations = null,
+      layoutKey = null;
     // Dirty turns share the same bounded measurement queue as the initial scan.
     // Do not revisit thousands of settled siblings when one response changes.
     const dirty = new Set();
     let settledIndex = null;
-    const Qe = new Map(),
-      de = createDomIndex((Ce) =>
-        r.countLayout(Ce === "hit" ? "layoutScopeHits" : "layoutScopeBuilds"),
+    const measurements = new Map(),
+      pendingSizes = new Set(),
+      scopeIndex = createDomIndex((Ce) =>
+        cse.countLayout(Ce === "hit" ? "layoutScopeHits" : "layoutScopeBuilds"),
       ),
-      ne = createDomIndex((Ce) =>
-        r.countLayout(Ce === "hit" ? "layoutIndexHits" : "layoutIndexBuilds"),
+      rowIndex = createDomIndex((Ce) =>
+        cse.countLayout(Ce === "hit" ? "layoutIndexHits" : "layoutIndexBuilds"),
       ),
-      $ = () =>
+      supported = () =>
         !!(
-          v.CSS?.supports?.("content-visibility", "auto") &&
-          v.CSS?.supports?.("contain-intrinsic-block-size", "auto 100px") &&
-          v.ResizeObserver &&
-          v.MutationObserver
+          env.CSS?.supports?.("content-visibility", "auto") &&
+          env.CSS?.supports?.("contain-intrinsic-block-size", "auto 100px") &&
+          env.ResizeObserver &&
+          env.MutationObserver
         ),
-      ze = r.guard.boundary("history", () => u.dispose()),
-      at = () => {
-        if (ze.failed || t || !r.enabled()) return false;
-        const mode = Y().historyLayout;
-        return (mode === true || mode === "auto") && $();
+      guard = cse.guard.boundary("history", () => resources.dispose()),
+      enabled = () => {
+        if (guard.failed || disposed || !cse.enabled()) return false;
+        const mode = preferences().historyLayout;
+        return (mode === true || mode === "auto") && supported();
       };
-    function Re() {
-      (Z && r.cancel(Z), (Z = 0), (fe = null), (T = 0));
+    function cancelBatch() {
+      (measureTask && cse.cancel(measureTask), (measureTask = 0), (scanRows = null), (cursor = 0));
     }
-    let Ke = !1;
-    function Pe(Ce = !1) {
+    let paused = !1;
+    function invalidateRows(Ce = !1) {
       settledIndex = null;
       dirty.clear();
-      ((Ke = !1), ne.clear(), Ce && (xe = -1), Re());
+      ((paused = !1), rowIndex.clear(), Ce && (protectedTurn = -1), cancelBatch());
     }
-    function se() {
-      (de.clear(), Pe(!0));
+    function invalidateScope() {
+      (scopeIndex.clear(), invalidateRows(!0));
     }
-    function ke(Ce) {
-      const E = Qe.get(Ce);
-      if (E) {
-        Qe.delete(Ce);
+    function releaseRow(row) {
+      const measurement = measurements.get(row);
+      if (measurement) {
+        pendingSizes.delete(row);
+        measurements.delete(row);
         try {
-          L?.unobserve(Ce);
+          rowObserver?.unobserve(row);
         } finally {
-          if (E.value) {
+          if (measurement.value) {
             try {
-              Ce.getAttribute(f) === "1" && Ce.removeAttribute(f);
+              row.getAttribute(MEASURED_ATTR) === "1" && row.removeAttribute(MEASURED_ATTR);
             } finally {
-              Ce.style.getPropertyValue(p) === E.value &&
-                !Ce.style.getPropertyPriority(p) &&
-                Ce.style.removeProperty(p);
+              row.style.getPropertyValue(INTRINSIC_PROP) === measurement.value &&
+                !row.style.getPropertyPriority(INTRINSIC_PROP) &&
+                row.style.removeProperty(INTRINSIC_PROP);
             }
-            r.countLayout("layoutInvalidated");
+            cse.countLayout("layoutInvalidated");
           }
         }
       }
     }
-    function Oe(Ce) {
+    function cleanupAll(Ce) {
       let E,
         k = !1;
       for (const oe of Ce)
@@ -180,49 +177,59 @@ export default function initHistory(
         }
       if (k) throw E;
     }
-    function i() {
+    function clearRows() {
       dirty.clear();
       settledIndex = null;
-      Re();
+      cancelBatch();
       let Ce = !1,
         E;
-      for (const k of [...Qe.keys()])
+      for (const k of [...measurements.keys()])
         try {
-          ke(k);
+          releaseRow(k);
         } catch (error) {
           Ce || ((Ce = !0), (E = error));
         }
       if (Ce) throw E;
     }
-    function C() {
-      ne.clear();
+    function detachScroller() {
+      rowIndex.clear();
       try {
-        Oe([
-          i,
-          () => L?.disconnect(),
-          () => l?.disconnect(),
-          () => c?.disconnect(),
+        cleanupAll([
+          clearRows,
+          () => rowObserver?.disconnect(),
+          () => mutationObserver?.disconnect(),
+          () => widthObserver?.disconnect(),
         ]);
       } finally {
-        ((L = l = c = null), (Te = !1), ($e = null), (y = null), (R = null));
+        ((rowObserver = mutationObserver = widthObserver = null),
+          (observingText = !1),
+          (handleMutations = null),
+          (scroller = null),
+          (lastWidth = null));
       }
     }
-    function F() {
+    function deactivate() {
       parked = false;
       resetMarkers();
-      (x && r.cancel(x), (x = 0));
-      const Ce = d,
-        E = A,
-        k = o;
-      ((d = A = o = null),
-        Oe([se, C, () => Ce?.(), () => E?.remove(), () => k?.disconnect()]));
+      (scanTask && cse.cancel(scanTask), (scanTask = 0));
+      const Ce = unsubscribeDom,
+        E = historyStyle,
+        k = themeObserver;
+      ((unsubscribeDom = historyStyle = themeObserver = null),
+        cleanupAll([
+          invalidateScope,
+          detachScroller,
+          () => Ce?.(),
+          () => E?.remove(),
+          () => k?.disconnect(),
+        ]));
     }
-    function O(Ce, E) {
-      return ze.run(() => {
+    function runGuarded(Ce, E) {
+      return guard.run(() => {
         try {
           return Ce();
         } catch (error) {
-          throw (r.countLayout("layoutErrors"), error);
+          throw (cse.countLayout("layoutErrors"), error);
         }
       }, E);
     }
@@ -235,66 +242,75 @@ export default function initHistory(
       // fires. Do not stay parked after cs-rail-slide-end waiting for that flag:
       // once the suite manages the frame, data-animating no longer means that
       // a host transition is actually running.
-      if (y?.closest?.('[data-cs-rail-managed]:is([data-cs-rail-slide],[data-dragging]),[class*="_frame"]:is([data-cs-rail-slide],[data-dragging])'))
+      if (
+        scroller?.closest?.(
+          '[data-cs-rail-managed]:is([data-cs-rail-slide],[data-dragging]),[class*="_frame"]:is([data-cs-rail-slide],[data-dragging])',
+        )
+      )
         return true;
-      const animating = y?.closest?.('[class*="_frame"][data-animating]');
+      const animating = scroller?.closest?.('[class*="_frame"][data-animating]');
       return !!animating && animating.hasAttribute?.("data-cs-rail-managed") !== true;
     }
     function busy() {
-      return document.hidden || document.visibilityState === "hidden" ||
+      return (
+        cse.paused?.() || document.hidden ||
+        document.visibilityState === "hidden" ||
         sliding() ||
-        (K?.onScrollIdle && K.isScrollingFast(y)) ||
-        (r.motion?.onPressure && r.motion.pressure() >= 2);
+        (spatial?.onScrollIdle && spatial.isScrollingFast(scroller)) ||
+        (cse.motion?.onPressure && cse.motion.pressure() >= 2)
+      );
     }
     function resume() {
-      if (parked && at() && !busy()) {
+      if (parked && enabled() && !busy()) {
         parked = false;
-        if (fe && !Z) Z = r.schedule(() => O(Me), "low");
-        else n();
+        if (scanRows && !measureTask) measureTask = cse.schedule(() => runGuarded(measureBatch), "low");
+        else scheduleScan();
       }
     }
-    function n() {
-      if (!at()) return;
+    function scheduleScan() {
+      if (!enabled()) return;
       if (busy()) {
-        Re();
+        cancelBatch();
         parked = true;
         return;
       }
-      !x &&
-        (x = r.schedule(() => {
-          ((x = 0), O(Ue));
+      !scanTask &&
+        (scanTask = cse.schedule(() => {
+          ((scanTask = 0), runGuarded(scanViewport));
         }));
     }
-    function w(Ce) {
+    function belongsToScroller(row) {
       return (
-        Ce.isConnected &&
-        y?.contains(Ce) &&
-        Ce.closest("[data-conversation-scroll]") === y &&
-        Ce.matches(ye) &&
-        Ce.parentElement?.matches(
-          '[data-chat-flow], [data-slot="conversation.chat.flow"]',
-        ) &&
-        !!Ce.closest("[data-chat-flow]") &&
-        !Ce.closest(D)
+        row.isConnected &&
+        scroller?.contains(row) &&
+        row.closest("[data-conversation-scroll]") === scroller &&
+        row.matches(ROW_SELECTOR) &&
+        row.parentElement?.matches('[data-chat-flow], [data-slot="conversation.chat.flow"]') &&
+        !!row.closest("[data-chat-flow]") &&
+        !row.closest(HIDDEN_SELECTOR)
       );
     }
-    function M(Ce) {
-      const attribute = Ce.getAttribute("data-chat-turn");
-      if (!attribute || !N.test(attribute)) return -1;
-      const k = Number(attribute);
-      return Number.isSafeInteger(k) && k >= 0 ? k : -1;
+    function turnNumber(row) {
+      const attribute = row.getAttribute("data-chat-turn");
+      if (!attribute || !TURN_ID.test(attribute)) return -1;
+      const turn = Number(attribute);
+      return Number.isSafeInteger(turn) && turn >= 0 ? turn : -1;
     }
-    function re(Ce) {
-      return Ce.isContentEditable || Ce.matches(te) || !!Ce.querySelector(te);
+    function interactive(row) {
+      return (
+        row.isContentEditable ||
+        row.matches(INTERACTIVE_SELECTOR) ||
+        !!row.querySelector(INTERACTIVE_SELECTOR)
+      );
     }
-    function he(Ce, rootStyle) {
+    function collapsingMargins(row, rootStyle) {
       for (const [E, k] of [
         ["Top", "firstElementChild"],
         ["Bottom", "lastElementChild"],
       ]) {
-        let oe = Ce;
+        let oe = row;
         for (let index = 0; oe && index < 5; index++) {
-          const ee = index ? v.getComputedStyle(oe) : rootStyle;
+          const ee = index ? env.getComputedStyle(oe) : rootStyle;
           if (index && parseFloat(ee["margin" + E]) > 0) return !0;
           if (
             ee.display !== "block" ||
@@ -307,9 +323,9 @@ export default function initHistory(
       }
       return !1;
     }
-    function He(Ce) {
-      const E = M(Ce);
-      return E >= 0 && E < xe && w(Ce) && !Ce.isContentEditable;
+    function eligible(row) {
+      const turn = turnNumber(row);
+      return turn >= 0 && turn < protectedTurn && belongsToScroller(row) && !row.isContentEditable;
     }
     // The observer below covers every descendant marker in J and m.
     // Cache only descendant probes, never a live stream or ancestor state.
@@ -317,101 +333,111 @@ export default function initHistory(
     function resetMarkers() {
       loading = running = undefined;
     }
-    const De = () => !!y?.closest(J) || (loading ??= !!y?.querySelector(J)),
-      Ze = () => !!H?.isStreaming?.() || !!y?.closest(m) ||
-        (running ??= !!y?.querySelector(m));
-    function Ye(Ce) {
-      !l ||
-        !y?.isConnected ||
-        Te === Ce ||
-        ($e && drainObserverRecords(l, $e),
-        l.observe(y, {
+    const historyLoading = () =>
+        !!scroller?.closest(LOADING_SELECTOR) || (loading ??= !!scroller?.querySelector(LOADING_SELECTOR)),
+      streamBusy = () =>
+        !!stream?.isStreaming?.() ||
+        !!scroller?.closest(BUSY_SELECTOR) ||
+        (running ??= !!scroller?.querySelector(BUSY_SELECTOR));
+    function observeText(enableText) {
+      !mutationObserver ||
+        !scroller?.isConnected ||
+        observingText === enableText ||
+        (handleMutations && drainObserverRecords(mutationObserver, handleMutations),
+        mutationObserver.observe(scroller, {
           subtree: !0,
           childList: !0,
-          characterData: Ce,
+          characterData: enableText,
           attributes: !0,
-          attributeFilter: s,
+          attributeFilter: OBSERVED_ATTRS,
         }),
-        (Te = Ce));
+        (observingText = enableText));
     }
-    function we() {
-      if ((Re(), Ye(!1), !Ke)) {
-        Ke = !0;
-        for (const [Ce, E] of Qe) {
-          if (!E.value && Ce.isConnected) dirty.add(Ce);
-          if (!E.value || !Ce.isConnected || !w(Ce) || Ce.isContentEditable) ke(Ce);
+    function pauseForStream() {
+      if ((cancelBatch(), observeText(!1), !paused)) {
+        paused = !0;
+        // Measured rows have no active ResizeObserver. Edits invalidate them
+        // locally. Only in-flight measurements need to be stopped on a new turn.
+        for (const row of pendingSizes) {
+          if (row.isConnected) dirty.add(row);
+          releaseRow(row);
         }
       }
     }
-    function Me() {
-      Z = 0;
-      if (busy()) { parked = true; return; }
-      if (!at() || !y?.isConnected || De()) {
-        i();
+    function measureBatch() {
+      measureTask = 0;
+      if (busy()) {
+        parked = true;
         return;
       }
-      if (Ze()) {
-        we();
+      if (!enabled() || !scroller?.isConnected || historyLoading()) {
+        clearRows();
         return;
       }
-      if (!fe && !dirty.size) return;
-      const now = v.performance.now();
-      let E = 0,
-        k = 0;
+      if (streamBusy()) {
+        pauseForStream();
+        return;
+      }
+      if (!scanRows && !dirty.size) return;
+      const now = env.performance.now();
+      let admitted = 0,
+        checked = 0;
       for (
         ;
-        (dirty.size || (fe && T < fe.length)) &&
-        Qe.size < V &&
-        E < 24 &&
-        k < 96 &&
-        !(k > 0 && k % 4 === 0 && v.performance.now() - now >= 2);
+        (dirty.size || (scanRows && cursor < scanRows.length)) &&
+        measurements.size < MAX_ROWS &&
+        admitted < 24 &&
+        checked < 96 &&
+        !(checked > 0 && checked % 4 === 0 && env.performance.now() - now >= 2);
+
       ) {
-        const oe = dirty.size ? dirty.values().next().value : fe[T++];
+        const oe = dirty.size ? dirty.values().next().value : scanRows[cursor++];
         dirty.delete(oe);
-        (k++,
+        (checked++,
           !(
-            Qe.has(oe) ||
-            !He(oe) ||
-            re(oe) ||
-            oe.hasAttribute(f) ||
-            oe.style.getPropertyValue(p)
+            measurements.has(oe) ||
+            !eligible(oe) ||
+            interactive(oe) ||
+            oe.hasAttribute(MEASURED_ATTR) ||
+            oe.style.getPropertyValue(INTRINSIC_PROP)
           ) &&
-            (Qe.set(oe, {
+            (measurements.set(oe, {
               value: null,
             }),
-            L.observe(oe),
-            E++));
+            pendingSizes.add(oe),
+            rowObserver.observe(oe),
+            admitted++));
       }
-      (dirty.size || (fe && T < fe.length)) && Qe.size < V
-        ? (Z = r.schedule(() => O(Me), "low"))
+      (dirty.size || (scanRows && cursor < scanRows.length)) && measurements.size < MAX_ROWS
+        ? (measureTask = cse.schedule(() => runGuarded(measureBatch), "low"))
         : finishScan();
     }
     function finishScan() {
-      if (fe) settledIndex = fe;
+      if (scanRows) settledIndex = scanRows;
       dirty.clear();
-      Re();
-      Ye(Qe.size > 0 && !Ze());
+      cancelBatch();
+      observeText(measurements.size > 0 && !streamBusy());
     }
-    function Ne(Ce) {
+    function attachScroller(nextScroller) {
       resetMarkers();
-      ((y = Ce),
-        (Te = !1),
-        (L = u.observer(v.ResizeObserver, (E) =>
-          O(() => {
-            if (!at() || !y?.isConnected || De()) {
-              i();
+      ((scroller = nextScroller),
+        (observingText = !1),
+        (rowObserver = resources.observer(env.ResizeObserver, (E) =>
+          runGuarded(() => {
+            if (!enabled() || !scroller?.isConnected || historyLoading()) {
+              clearRows();
               return;
             }
-            if (Ze()) {
-              we();
+            if (streamBusy()) {
+              pauseForStream();
               return;
             }
             if (busy()) {
               // A fling can start between observe() and the first size delivery.
               // Return these few observations to the queue without reading style.
-              for (const {target} of E) {
-                if (Qe.has(target) && !Qe.get(target).value) {
-                  ke(target);
+              for (const { target } of E) {
+                if (measurements.has(target) && !measurements.get(target).value) {
+                  releaseRow(target);
                   if (target.isConnected) dirty.add(target);
                 }
               }
@@ -421,50 +447,50 @@ export default function initHistory(
             const k = [];
             for (const oe of E) {
               const target = oe.target,
-                ee = Qe.get(target);
+                ee = measurements.get(target);
               if (!ee || ee.value) continue;
-              if (!He(target) || re(target)) {
-                ke(target);
+              if (!eligible(target) || interactive(target)) {
+                releaseRow(target);
                 continue;
               }
-              const Fe =
-                oe.contentBoxSize?.[0]?.blockSize ?? oe.contentRect.height;
+              const Fe = oe.contentBoxSize?.[0]?.blockSize ?? oe.contentRect.height;
               if (!Number.isFinite(Fe) || Fe < 12 || Fe > 6e4) {
-                ke(target);
+                releaseRow(target);
                 continue;
               }
-              const computedStyle = v.getComputedStyle(target);
+              const computedStyle = env.getComputedStyle(target);
               if (
                 computedStyle.contentVisibility !== "visible" ||
                 computedStyle.contain !== "none" ||
                 computedStyle.writingMode !== "horizontal-tb" ||
-                !G.has(computedStyle.display) ||
-                (computedStyle.display === "block" && he(target, computedStyle))
+                !LAYOUT_TYPES.has(computedStyle.display) ||
+                (computedStyle.display === "block" && collapsingMargins(target, computedStyle))
               ) {
-                ke(target);
+                releaseRow(target);
                 continue;
               }
-              if (target.hasAttribute(f) || target.style.getPropertyValue(p)) {
-                ke(target);
+              if (target.hasAttribute(MEASURED_ATTR) || target.style.getPropertyValue(INTRINSIC_PROP)) {
+                releaseRow(target);
                 continue;
               }
               k.push([target, ee, `${Math.round(Fe * 100) / 100}px`]);
             }
             for (const [oe, pe, ee] of k)
-              (L.unobserve(oe),
+              (pendingSizes.delete(oe),
+                rowObserver.unobserve(oe),
                 (pe.value = ee),
-                oe.style.setProperty(p, ee),
+                oe.style.setProperty(INTRINSIC_PROP, ee),
                 (pe.ownedStyle = oe.getAttribute("style")),
-                oe.setAttribute(f, "1"),
-                r.countLayout("layoutMeasured"),
-                r.countLayout("layoutApplied"));
-            if (k.length) Ye(true);
+                oe.setAttribute(MEASURED_ATTR, "1"),
+                cse.countLayout("layoutMeasured"),
+                cse.countLayout("layoutApplied"));
+            if (k.length) observeText(true);
           }),
         )),
-        ($e = (E) =>
-          O(() => {
-            if (!at()) {
-              F();
+        (handleMutations = (E) =>
+          runGuarded(() => {
+            if (!enabled()) {
+              deactivate();
               return;
             }
             let k = !1,
@@ -473,23 +499,22 @@ export default function initHistory(
             for (const ee of E) {
               // Neither text edits nor class/style writes can change the presence
               // of loading or streaming attribute markers.
-              if (ee.type === "childList" || (ee.type === "attributes" && !_.has(ee.attributeName)))
+              if (
+                ee.type === "childList" ||
+                (ee.type === "attributes" && !PRESENTATION_ATTRS.has(ee.attributeName))
+              )
                 resetMarkers();
-              const Fe =
-                  ee.target.nodeType === 1
-                    ? ee.target
-                    : ee.target.parentElement,
+              const Fe = ee.target.nodeType === 1 ? ee.target : ee.target.parentElement,
                 tt = Fe?.closest("[data-chat-flow-key]");
               if (
-                (ee.type === "attributes" && X.has(ee.attributeName)
-                  ? ((oe = !0), q.has(ee.attributeName) && (pe = !0))
+                (ee.type === "attributes" && INDEX_ATTRS.has(ee.attributeName)
+                  ? ((oe = !0), SCOPE_ATTRS.has(ee.attributeName) && (pe = !0))
                   : ee.type === "childList" &&
-                    (!tt || h(ee, I)) &&
-                    ((oe = !0),
-                    h(ee, "[data-conversation-scroll]") && (pe = !0)),
-                tt && Qe.has(tt))
+                    (!tt || changedSubtree(ee, STRUCTURE_SELECTOR)) &&
+                    ((oe = !0), changedSubtree(ee, "[data-conversation-scroll]") && (pe = !0)),
+                tt && measurements.has(tt))
               ) {
-                const S = Qe.get(tt);
+                const S = measurements.get(tt);
                 if (
                   ee.type === "attributes" &&
                   ee.attributeName === "style" &&
@@ -498,53 +523,60 @@ export default function initHistory(
                   tt.getAttribute("style") === S.ownedStyle
                 )
                   continue;
-                ke(tt);
+                releaseRow(tt);
                 if (tt.isConnected) dirty.add(tt);
                 k = true;
               } else if (tt) {
                 if (ee.type === "characterData") continue;
-                if (Qe.size < V && M(tt) < xe && dirty.size < V) dirty.add(tt);
-                if (dirty.size || ee.type === "childList" || !_.has(ee.attributeName)) k = true;
+                if (measurements.size < MAX_ROWS && turnNumber(tt) < protectedTurn && dirty.size < MAX_ROWS)
+                  dirty.add(tt);
+                if (dirty.size || ee.type === "childList" || !PRESENTATION_ATTRS.has(ee.attributeName))
+                  k = true;
               } else {
-                if (ee.type === "attributes" && _.has(ee.attributeName) &&
-                    !(Fe === y && ee.attributeName === "style")) i();
+                if (
+                  ee.type === "attributes" &&
+                  PRESENTATION_ATTRS.has(ee.attributeName) &&
+                  !(Fe === scroller && ee.attributeName === "style")
+                )
+                  clearRows();
                 k = true;
               }
             }
-            if ((pe ? se() : oe && Pe(!1), k || oe || pe)) {
+            if ((pe ? invalidateScope() : oe && invalidateRows(!1), k || oe || pe)) {
               // Live chat edits otherwise query the entire history for a loading
               // marker on every DOM batch. The final stream event schedules Ue.
-              if (H?.isStreaming?.()) {
-                we();
+              if (stream?.isStreaming?.()) {
+                pauseForStream();
                 return;
               }
-              if (De()) {
-                i();
+              if (historyLoading()) {
+                clearRows();
                 return;
               }
-              if (Ze()) {
-                we();
+              if (streamBusy()) {
+                pauseForStream();
                 return;
               }
-              if (!oe && !pe && dirty.size && (fe || settledIndex) && !busy()) {
-                if (!Z && !x) Z = r.schedule(() => O(Me), "low");
-              } else n();
+              if (!oe && !pe && dirty.size && (scanRows || settledIndex) && !busy()) {
+                if (!measureTask && !scanTask)
+                  measureTask = cse.schedule(() => runGuarded(measureBatch), "low");
+              } else scheduleScan();
             }
           })),
-        (l = u.observer(v.MutationObserver, $e)),
-        l.observe(y, {
+        (mutationObserver = resources.observer(env.MutationObserver, handleMutations)),
+        mutationObserver.observe(scroller, {
           subtree: !0,
           childList: !0,
           characterData: !1,
           attributes: !0,
-          attributeFilter: s,
+          attributeFilter: OBSERVED_ATTRS,
         }),
-        (c = u.observer(v.ResizeObserver, (E) =>
-          O(() => {
+        (widthObserver = resources.observer(env.ResizeObserver, (E) =>
+          runGuarded(() => {
             const k = E[0]?.contentRect.width;
             if (!Number.isFinite(k)) return;
-            const changed = R !== null && Math.abs(k - R) > 0.5;
-            R = k;
+            const changed = lastWidth !== null && Math.abs(k - lastWidth) > 0.5;
+            lastWidth = k;
             if (!changed) return;
             // Keep content-visibility:auto intact on offscreen turns during
             // sidebar/rightbar width changes; contain-intrinsic-block-size:auto
@@ -553,165 +585,187 @@ export default function initHistory(
               parked = true;
               return;
             }
-            n();
+            scheduleScan();
           }),
         )),
-        c.observe(y));
+        widthObserver.observe(scroller));
     }
-    function Ue() {
-      if (busy()) { parked = true; return; }
-      if (!at()) {
-        F();
+    function scanViewport() {
+      if (busy()) {
+        parked = true;
         return;
       }
-      y && (!y.isConnected || !y.matches(B) || y.closest(D)) && se();
-      const Ce = de.read(document, () => {
-        const pe = [...document.querySelectorAll(B)].filter((ee) => !ee.closest(D));
-        return pe.length === 1 ? pe[0] : null;
+      if (!enabled()) {
+        deactivate();
+        return;
+      }
+      scroller &&
+        (!scroller.isConnected ||
+          !scroller.matches(SCROLL_SELECTOR) ||
+          scroller.closest(HIDDEN_SELECTOR)) &&
+        invalidateScope();
+      const nextScroller = scopeIndex.read(document, () => {
+        const pe = [...document.querySelectorAll(SCROLL_SELECTOR)].filter(
+          (ee) => !ee.closest(HIDDEN_SELECTOR),
+        );
+        if (pe.length === 1) return pe[0];
+        const active = pe.filter((scroll) => scroll.closest("[data-dockkit-pane-active]"));
+        return active.length === 1 ? active[0] : null;
       });
-      if ((Ce !== y && (C(), Ce && Ne(Ce)), !y)) return;
-      if (busy()) { parked = true; return; }
-      if (De()) {
-        i();
+      if (
+        (nextScroller !== scroller && (detachScroller(), nextScroller && attachScroller(nextScroller)),
+        !scroller)
+      )
+        return;
+      if (busy()) {
+        parked = true;
         return;
       }
-      if (Ze()) {
-        we();
+      if (historyLoading()) {
+        clearRows();
         return;
       }
-      const E = ne.read(y, (pe) => {
+      if (streamBusy()) {
+        pauseForStream();
+        return;
+      }
+      const index = rowIndex.read(scroller, (pe) => {
         const ee = [...pe.querySelectorAll("[data-chat-flow]")].filter(
-          (W) => !W.closest(D),
+          // A DSH ChatGroupSeat creates its own data-chat-flow inside
+          // data-step-process-content. Only the outer list owns history.
+          (flow) =>
+            !flow.closest(HIDDEN_SELECTOR) &&
+            !flow.hasAttribute?.("data-step-process-content") &&
+            !flow.parentElement?.closest?.("[data-chat-flow]") &&
+            (!flow.parentElement || flow.closest("[data-conversation-scroll]") === pe),
         );
         if (ee.length !== 1) return null;
         const all = ee[0].querySelectorAll(
           ':scope > [data-chat-flow-key][data-chat-turn], :scope > [data-slot="conversation.chat.flow"] > [data-chat-flow-key][data-chat-turn]',
         );
-        if (all.length < (Y().historyLayout === "auto" ? 80 : 8) || all.length > 12e3) return null;
+        if (all.length < (preferences().historyLayout === "auto" ? 80 : 8) || all.length > 12e3)
+          return null;
         let tt = -1,
           prior = -1;
         for (const W of all) {
-          const ce = M(W);
-          ce < 0 ||
-            (ce > tt
-              ? ((prior = tt), (tt = ce))
-              : ce < tt && ce > prior && (prior = ce));
+          const ce = turnNumber(W);
+          ce < 0 || (ce > tt ? ((prior = tt), (tt = ce)) : ce < tt && ce > prior && (prior = ce));
         }
         return {
           all,
           prior,
         };
       });
-      if (!E) {
-        i();
+      if (!index) {
+        clearRows();
         return;
       }
-      Ke = !1;
-      const { all: k, prior } = E;
-      if (((xe = prior), prior < 0)) {
-        i();
+      paused = !1;
+      const { all: rows, prior } = index;
+      if (((protectedTurn = prior), prior < 0)) {
+        clearRows();
         return;
       }
-      if (fe === k && Z) return;
-      Re();
-      if (settledIndex === k) {
-        Ye(Qe.size > 0);
-        if (dirty.size && !Z) Z = r.schedule(() => O(Me), "low");
+      if (scanRows === rows && measureTask) return;
+      cancelBatch();
+      if (settledIndex === rows) {
+        observeText(measurements.size > 0);
+        if (dirty.size && !measureTask) measureTask = cse.schedule(() => runGuarded(measureBatch), "low");
         return;
       }
-      for (const pe of [...Qe.keys()]) He(pe) || ke(pe);
-      (Ye(Qe.size > 0),
-        Qe.size < V &&
-          ((fe = k), (T = 0), (Z = r.schedule(() => O(Me), "low"))));
+      for (const pe of [...measurements.keys()]) eligible(pe) || releaseRow(pe);
+      (observeText(measurements.size > 0),
+        measurements.size < MAX_ROWS &&
+          ((scanRows = rows),
+          (cursor = 0),
+          (measureTask = cse.schedule(() => runGuarded(measureBatch), "low"))));
     }
-    function ut() {
-      O(() => {
-        if (!at()) {
-          F();
+    function resetLayout() {
+      runGuarded(() => {
+        if (!enabled()) {
+          deactivate();
           return;
         }
-        if ((se(), i(), !A)) {
-          ((A = document.createElement("style")),
-            (A.textContent =
+        if ((invalidateScope(), clearRows(), !historyStyle)) {
+          ((historyStyle = document.createElement("style")),
+            (historyStyle.textContent =
               '#root [data-conversation-scroll] [data-cse-history-measured="1"]:not([data-claude-tail],[data-streaming],[data-chat-motion],:focus-within):not([hidden]):not([data-turn-process-hidden]):not(.claude-ghost *){content-visibility:auto;contain-intrinsic-block-size:auto var(--cse-history-block);}'),
-            document.head.append(A),
-            (o = u.observer(v.MutationObserver, ut)));
+            document.head.append(historyStyle),
+            (themeObserver = resources.observer(env.MutationObserver, resetLayout)));
           const Ce = {
             attributes: !0,
-            attributeFilter: [
-              "data-theme",
-              "data-ds-dark-theme",
-              "class",
-              "dir",
-              "lang",
-            ],
+            attributeFilter: ["data-theme", "data-ds-dark-theme", "class", "dir", "lang"],
           };
-          (o.observe(document.documentElement, Ce),
-            document.body && o.observe(document.body, Ce),
-            (d = z(
+          (themeObserver.observe(document.documentElement, Ce),
+            document.body && themeObserver.observe(document.body, Ce),
+            (unsubscribeDom = subscribeDom(
               (E) =>
-                O(
+                runGuarded(
                   () =>
                     E.type === "attributes"
                       ? (E.attributeName === "contenteditable" &&
-                          !!y &&
-                          E.target.contains(y)) ||
+                          !!scroller &&
+                          E.target.contains(scroller)) ||
                         E.attributeName === "data-chat-running" ||
-                        j.has(E.attributeName)
-                      : E.type !== "childList" ||
-                          (y?.isConnected && y.contains(E.target))
+                        GLOBAL_ATTRS.has(E.attributeName)
+                      : E.type !== "childList" || (scroller?.isConnected && scroller.contains(E.target))
                         ? !1
-                        : h(E, "[data-conversation-scroll]")
+                        : changedSubtree(E, "[data-conversation-scroll]")
                           ? !0
-                          : !!y && !y.isConnected,
+                          : !!scroller && !scroller.isConnected,
                   !1,
                 ),
               (E) =>
-                O(() => {
-                  (E.some((k) => k.attributeName === "contenteditable") && i(),
-                    E.some(
-                      (k) =>
-                        k.type !== "attributes" ||
-                        k.attributeName !== "data-chat-running",
-                    ) && se(),
-                    n());
+                runGuarded(() => {
+                  (E.some((k) => k.attributeName === "contenteditable") && clearRows(),
+                    E.some((k) => k.type !== "attributes" || k.attributeName !== "data-chat-running") &&
+                      invalidateScope(),
+                    scheduleScan());
                 }),
               MUTATION_CHILD | MUTATION_ATTR,
             )));
         }
-        n();
+        scheduleScan();
       });
     }
-    function mt() {
-      const Ce = Y(),
+    function onPreferences() {
+      const Ce = preferences(),
         E = `${Ce.historyLayout}|${Ce.cseMode}|${Ce.chatFont}|${Ce.readingSize}|${Ce.readingDensity}|${Ce.readingWidth}`;
-      E !== et && ((et = E), ut());
+      E !== layoutKey && ((layoutKey = E), resetLayout());
     }
     return (
-      u.listen(document, "visibilitychange", resume),
-      u.listen(v, "cs-rail-slide-end", resume),
-      K?.onScrollIdle && u.own(K.onScrollIdle(el => { if (el === y || !y?.isConnected) resume(); })),
-      r.motion?.onPressure && u.own(r.motion.onPressure(resume)),
-      u.own(() => {
-        ((t = !0), F());
+      resources.listen(document, "visibilitychange", resume),
+      cse.onActivity && resources.own(cse.onActivity(resume)),
+      resources.listen(env, "cs-rail-slide-end", resume),
+      spatial?.onScrollIdle &&
+        resources.own(
+          spatial.onScrollIdle((el) => {
+            if (el === scroller || !scroller?.isConnected) resume();
+          }),
+        ),
+      cse.motion?.onPressure && resources.own(cse.motion.onPressure(resume)),
+      resources.own(() => {
+        ((disposed = !0), deactivate());
       }),
-      O(() => {
-        (H?.subscribe &&
-          u.own(
-            H.subscribe(({ streaming: Ce, backpressure: E = 0 }) =>
-              O(() => {
-                Ce || E >= 2 ? we() : at() && (Ye(Qe.size > 0), n());
+      runGuarded(() => {
+        (stream?.subscribe &&
+          resources.own(
+            stream.subscribe(({ streaming: Ce, backpressure: E = 0 }) =>
+              runGuarded(() => {
+                Ce || E >= 2
+                  ? pauseForStream()
+                  : enabled() && (observeText(measurements.size > 0), scheduleScan());
               }),
             ),
           ),
-          u.listen(v, "claude-suite:prefs", () => O(mt)),
+          resources.listen(env, "claude-suite:prefs", () => runGuarded(onPreferences)),
           // Intrinsic size "auto" remembers the last rendered block size.
           // A viewport or font change must not uncontain every historical turn.
-          u.listen(v, "resize", n),
-          u.listen(document.fonts, "loadingdone", n),
-          mt());
+          resources.listen(env, "resize", scheduleScan),
+          resources.listen(document.fonts, "loadingdone", scheduleScan),
+          onPreferences());
       }),
-      () => u.dispose()
+      () => resources.dispose()
     );
   }
   return {

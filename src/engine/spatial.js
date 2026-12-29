@@ -99,8 +99,7 @@ export default function initSpatial(commonModule, poseModule) {
     function rectOf(w) {
       if (
         !w?.isConnected ||
-        typeof w.getClientRects != "function" ||
-        !w.getClientRects().length
+        typeof w.getBoundingClientRect != "function"
       )
         return null;
       const M = p?.geometry?.rect

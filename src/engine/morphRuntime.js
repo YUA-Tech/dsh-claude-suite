@@ -1121,7 +1121,9 @@ export function installIconMorph({
   }
 
   function onVisibilityChange() {
-    if (doc.visibilityState !== "hidden") return;
+    if (!cse?.paused?.() && doc.visibilityState !== "hidden") return;
+    frameCancel?.();
+    frameCancel = null;
     for (const record of [...activeSvgs]) {
       const state = computeState(record.svg, record.spec);
       record.lastState = state;
@@ -1138,6 +1140,7 @@ export function installIconMorph({
   env?.addEventListener?.("blur", onPointerCancel);
   doc.addEventListener?.("focusin", onFocusIn, true);
   doc.addEventListener?.("focusout", onFocusOut, true);
+  const offActivity = cse?.onActivity?.(onVisibilityChange);
   doc.addEventListener?.("visibilitychange", onVisibilityChange);
 
   let observer = null;
@@ -1235,6 +1238,7 @@ export function installIconMorph({
     env?.removeEventListener?.("blur", onPointerCancel);
     doc.removeEventListener?.("focusin", onFocusIn, true);
     doc.removeEventListener?.("focusout", onFocusOut, true);
+    offActivity?.();
     doc.removeEventListener?.("visibilitychange", onVisibilityChange);
     pressedButtons.clear();
     for (const svg of trackedSvgs) {

@@ -1,10 +1,12 @@
 # 文字动效研究与实现决定
 
-本文件记录 2026-12-23 一轮“文字动效 2.0”的出处、取舍和落地结果。研究对象是用户给出的 8 个开源文字动效库；只阅读文档和源码的公开界面，不下载依赖、不拷贝实现。仓库数据（星标、许可）取自 GitHub API 当天的返回值，数字会随时间变化。
+当前版本只对插件自己的首页标题使用 GSAP SplitText，入场结束后恢复文本。流式正文沿用 DSH 原生渲染，视口跟随由宿主处理。当前行为见第 8、9 节与[运行机制](RUNTIME.md)，体积上限见[构建说明](BUILD.md)。
 
-## 0. 一句话结论
+以下第 0 至 7 节保留 2026-12-23 起的技术选型记录。早期试验的依赖、参数、预算和滚动逻辑仅供历史对照。
 
-我们的文字不是普通页面里的 ` <h1>`：它是宿主 React 拥有、正在流式更新、可被选择复制的对话文本。把 GSAP SplitText 或 Splitting.js 的“拆成 span”直接搬来会改写 React 的 DOM、破坏选区、读屏和增量协调。因此流式正文**不拆 DOM，也不在热路径引入库**：我们先落了三项内部升级——(1) 标点节拍；(2) 多字素输入按字素依次着墨；(3) 首页占位提示的一趟主题色微光。**用户确认后追加**：把 GSAP 3.15.1 + SplitText 3.15.1 真正用在套件自己的 hero 标题（延迟块，见 §6）。
+## 0. 初始设计
+
+我们的文字不是普通页面里的 ` <h1>`：它是宿主 React 拥有、正在流式更新、可被选择复制的对话文本。把 GSAP SplitText 或 Splitting.js 的“拆成 span”直接搬来会改写 React 的 DOM、破坏选区、读屏和增量协调。因此流式正文**不拆 DOM，也不在热路径引入库**：我们先落了三项内部升级——(1) 标点节拍；(2) 多字素输入按字素依次着墨；(3) 首页占位提示的一趟主题色微光。**后续修改**：把 GSAP 3.15.1 + SplitText 3.15.1 真正用在套件自己的 hero 标题（延迟块，见 §6）。
 
 ## 1. 八个库对照表
 
@@ -82,7 +84,7 @@
 - `smartBackspace` 只退掉与上一条不同的后缀；`fadeOut` 可替代删除；`shuffle`、`loopCount`、`contentType`；有 `onBegin/onComplete/onStringTyped/...` 回调。
 - 没找到其文档/源码里的 `prefers-reduced-motion` 或 aria 处理（截至这次读的 main）。**我们抄的是“停顿也是节奏的一部分”这个想法，不抄 GPL 代码，也不接受它缺的 a11y**。
 
-## 3. 我们实际改了什么（本轮）
+## 3. 早期实现
 
 ### 3.1 流式揭示：标点节拍 `revealBeat`
 
@@ -152,7 +154,7 @@
 以上入口均为读取时 `main`/`master` 分支。只做了学习与原则转译，没有拷贝任何源码；相关项目的商标与版权归其各自作者。
 
 
-## 6. 追加：真正上 GSAP 3.15.1 + SplitText 3.15.1（用户确认后）
+## 6. 首页标题初版实验（GSAP 3.15.1 和 SplitText）
 
 - 依赖：`devDependencies.gsap = "3.15.1"`（精确），`package-lock.json` 同步锁定；esbuild 将它打进 **`lib/client.lazy.js`**，入口 `lib/client.js` 不含 `SplitText.create`（有测试断言）。
 - 模块：`src/features/heroTitleMotion.js`，由 `src/lazy.js` 的冻结对象导出 `initHeroTitleMotion`。`src/features/greetings.js` 用 `ensureLazy()` 取它，只对套件自己写的 `titleGroup > span` 生效，**绝不碰流式正文**。
@@ -168,3 +170,11 @@
 - **1.0.6 节拍计算**。`src/engine/streamTiming.js` 提供 advance 和 scanFence。追加文本从上次扫描末尾继续查找换行，同时保留未完成行的起点，以便识别跨数据块的结束围栏。宿主修正已有文本时重新初始化状态。字符淡入和跟随弹簧参数保持不变。
 - **`src/engine/streamPacing.js`（`assistant-step` 槽位契约）**：包装宿主 `conversation.chat.node` 插槽中的唯一 `assistant-step` 组件（校验注册方为 `dsh-client-ui-chat` 或 `dsh-client-ui-conversation`），仅对运行中且严格前缀增长的文本/思考后缀做帧级字素节拍释放（`Intl.Segmenter`）。遇到非前缀改写、终态、围栏代码块（`scanFence`）或积压超过 2048 字符时立即整批放行；行节点通过 `[data-chat-node-key]` 绑定并在离屏时降频到 100 ms，停用或隐藏标签页时同步清空并恢复原组件引用。
 - **`src/engine/followMotion.js`（`travelBudget` 与 `listenForReading`）**：`travelBudget(distance, viewport, elapsed, previousRate)` 根据视口高度限定巡航速率并按匀减速公式预留刹车距离，防止突发长文本把跟随滚动弹过头；`listenForReading()` 在捕获阶段监听向上滚轮及 `ArrowUp`/`PageUp`/`Home` 键，先跳过内部仍有滚动余量的嵌套面板，再于浏览器首帧滚动前立即让出控制权。
+
+## 8. 宿主渲染路径
+
+在 DSH 助手行提交时合并 DOM 变化。宿主继续解析 Markdown、更新工具与处理中断。代码和长回复按时间预算合批，普通中文只检查边界，组合字素按完整上下文切分。高负载时优先呈现内容。直接复用的提交和分批显示次数可在运行时诊断中区分，详见[运行说明](RUNTIME.md)。第 4、6 节的历史体积与实验只反映当时的构建。
+
+## 9. 当前运行策略
+
+早期章节保留设计沿革。当前版本的输入占位符使用静态渐变和低频透明度变化，不再逐帧移动背景。首页标题使用独立打包的 GSAP，只为一次入场拆字。结束、离开首页、失焦和卸载时释放拆字节点并停止该实例的 ticker，聊天时加载字体不会触发标题重排。思考内容由宿主决定显隐，动效只改变纵向缩放。高亮尾段等待下一次绘制时可短暂休眠，新文本优先。实际策略与诊断字段见 [运行机制](RUNTIME.md)。

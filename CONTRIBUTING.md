@@ -2,7 +2,7 @@
 
 先看[维护指南](docs/MAINTENANCE.md)，按问题定位模块和回归测试。
 
-使用 Node.js 20 或更高版本和 npm，在源码根目录运行以下命令。
+建议使用 Node.js 24 和 npm 11 或 12，在源码根目录运行以下命令。
 
 ```sh
 npm ci
@@ -15,11 +15,12 @@ npm run test:release
 npm run pack:source
 ```
 
-完整发布检查使用 `npm run gate`，另含字体核验。构建细节见 [构建说明](docs/BUILD.md)。
+完整发布检查使用 `npm run gate`，另含字体核验。Node.js 20 使用 `npm run gate:compat`。构建细节见 [构建说明](docs/BUILD.md)。
 
 - 修改客户端请编辑 src，服务端请编辑 lib/server。构建会重写 lib/client.js 和 lib/client.lazy.js。
 - 提交前说明问题、复现步骤、修改范围与验证结果。界面调整请附明暗主题和中英文对照，注明 DSH 版本及平台。区分模拟测试与实机验证。
 - 删除功能测试只使用临时目录和模拟会话。补充失败路径断言，确认未误删、未意外关闭会话。
+- 发布时同步两份 README 的安装包、源码、校验文件和截图链接。修改 DSH 兼容范围时同步锁文件、宿主标记矩阵和存储测试。
 - 维持体积预算。新增依赖请说明成本、许可与用途。用户可见变化写入 [更新记录](CHANGELOG.md)。
 - 提交内容按本项目 [MIT 许可](LICENSE) 提供。请勿提交真实会话、凭据或账本。
 

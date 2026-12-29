@@ -1,10 +1,10 @@
-import { pacedRow } from "../engine/streamPacing.js";
+import { createFadeBridge } from "../engine/fadeBridge.js";
 import { layoutTargets } from "../engine/layoutTargets.js";
 import { createStreamFadeController } from "../engine/streamFade.js";
 import { bindPrimaryIcons } from "./primaryIcon.js";
 import { bindBeforeMatchExpand, bindProcessMotion } from "./stepFold.js";
 const STREAM_ATTR = "data-streaming";
-const STREAM_SELECTOR = "[data-streaming]";
+const fadeAttrs = new Set([STREAM_ATTR,"hidden","aria-hidden","data-turn-process-hidden"]);
 export default function initInstallContinuity(cseModule) {
   function installContinuity({ env, cse, domBus, spatial, stream, studio, media }) {
     const doc = env.document,
@@ -727,89 +727,8 @@ export default function initInstallContinuity(cseModule) {
     let local = null,
       primaryScope = null,
       fadeCtrl = null,
-      fadeObservers = new Map(),
+      bridge = null,
       signature = "";
-    // Every pane can stream at the same time, so the fade tracks all of them.
-    // Each root keeps its own observer; a root that leaves the DOM, stops
-    // streaming or is replaced is released together with its controller state.
-    function syncFadeObserver(records) {
-      if (dead || !fadeCtrl) return;
-      const streaming = stream?.isStreaming?.() && !studio.blocked("stream") && fadeCtrl.acceptsEdits();
-      if (!streaming && fadeObservers.size === 0) return;
-      const next = new Set();
-      if (streaming && records && typeof env.MutationObserver === "function") {
-        for (const root of fadeObservers.keys())
-          if (root.isConnected && root.hasAttribute(STREAM_ATTR)) next.add(root);
-        for (const record of records) {
-          if (record.attributeName === STREAM_ATTR) {
-            if (record.target.isConnected && record.target.hasAttribute(STREAM_ATTR))
-              next.add(record.target);
-          }
-          for (const node of record.addedNodes ?? []) {
-            if (node.nodeType !== 1 || !node.isConnected) continue;
-            if (node.hasAttribute(STREAM_ATTR)) next.add(node);
-            if (node.firstElementChild)
-              for (const root of node.querySelectorAll(STREAM_SELECTOR)) next.add(root);
-          }
-        }
-      } else if (streaming) {
-        for (const root of doc.querySelectorAll(STREAM_SELECTOR)) next.add(root);
-      }
-      for (const [root, observer] of fadeObservers) {
-        if (next.has(root) && root.isConnected) continue;
-        if (root.isConnected && fadeCtrl.acceptsEdits()) {
-          const tail = observer.takeRecords?.();
-          if (tail?.length) fadeCtrl.ingest(root, tail);
-        }
-        observer.disconnect();
-        fadeObservers.delete(root);
-        fadeCtrl.clearRoot(root);
-      }
-      for (const root of next) {
-        if (fadeObservers.has(root)) continue;
-        if (typeof env.MutationObserver !== "function") {
-          fadeCtrl.syncRoot(root);
-          continue;
-        }
-        const observer = new env.MutationObserver((records) => {
-          if (dead || fadeObservers.get(root) !== observer) return;
-          // A root that left the document or stopped streaming is released here
-          // instead of waiting for the next syncFadeObserver(): nothing guarantees
-          // that call, and until it happens every mutation inside a settled reply
-          // still costs a forward scan — and, for a short reply whose controller
-          // state has already been dropped, a full scan that could fade it twice.
-          if (!root.isConnected || !root.hasAttribute?.(STREAM_ATTR)) {
-            if (root.isConnected) fadeCtrl.ingest(root, records);
-            observer.disconnect();
-            fadeObservers.delete(root);
-            fadeCtrl.clearRoot(root);
-            return;
-          }
-          if (pacedRow(root)?.outside) {
-            fadeCtrl.clearRoot(root,{graceful:false});
-            return;
-          }
-          fadeCtrl.ingest(root, records);
-        });
-        observer.observe(root, {
-          childList: true,
-          subtree: true,
-          characterData: true,
-          characterDataOldValue: true,
-          // Only the one attribute that decides whether this root is still a
-          // streaming root; a filter keeps every other attribute change out of
-          // the callback.
-          attributes: true,
-          attributeFilter: [STREAM_ATTR],
-        });
-        fadeObservers.set(root, observer);
-        fadeCtrl.syncRoot(root);
-      }
-    }
-    function releaseFadeObservers() {
-      for (const observer of fadeObservers.values()) observer.disconnect();
-      fadeObservers.clear();
-    }
     function ensurePrimaryIcons() {
       if (dead || primaryScope) return;
       primaryScope = cse.resources.scope();
@@ -862,23 +781,32 @@ export default function initInstallContinuity(cseModule) {
         if (!studio.disabled("stream")) {
           fadeCtrl = createStreamFadeController({ env, cse, studio, media });
           if (!fadeCtrl.supported) fadeCtrl = null;
-          if (fadeCtrl && cse.attachTelemetry)
-            local.own(cse.attachTelemetry("streamFade", fadeCtrl.snapshot));
+          if (fadeCtrl) {
+            bridge = createFadeBridge(env,stream,studio,fadeCtrl);
+            if (cse.attachTelemetry) {
+              local.own(cse.attachTelemetry("streamFade", fadeCtrl.snapshot));
+              local.own(cse.attachTelemetry("fadeBridge",bridge.snapshot));
+            }
+          }
           local.own(() => {
-            releaseFadeObservers();
+            bridge?.dispose();
+            bridge = null;
             fadeCtrl?.dispose();
             fadeCtrl = null;
           });
         }
         local.own(
           domBus.subscribe(
-            (record) => record.attributeName === STREAM_ATTR ? !!fadeCtrl : filter(record),
+            (record) => fadeAttrs.has(record.attributeName)
+              ? !!bridge && (record.attributeName === STREAM_ATTR || (stream?.isStreaming?.() &&
+                !!record.target.closest?.("[data-chat-flow], [data-streaming]")))
+              : filter(record),
             (records) => {
-              if (records.some(r => r.attributeName === STREAM_ATTR)) {
-                const layoutRecords = records.filter(r => r.attributeName !== STREAM_ATTR);
+              if (records.some(r => fadeAttrs.has(r.attributeName))) {
+                const layoutRecords = records.filter(r => !fadeAttrs.has(r.attributeName));
                 if (layoutRecords.length) changed(layoutRecords);
               } else changed(records);
-              if (fadeObservers.size > 0 || stream?.isStreaming?.()) syncFadeObserver(records);
+              if (bridge && (bridge.size || stream?.isStreaming?.())) bridge.sync(records);
             },
             cseModule.MUTATION_CHILD | cseModule.MUTATION_ATTR,
           ),
@@ -891,11 +819,11 @@ export default function initInstallContinuity(cseModule) {
             stream.subscribe((e) => {
               pressure = e.backpressure || 0;
               updateLoad();
-              syncFadeObserver();
+              bridge?.sync();
             }),
           );
         refresh();
-        syncFadeObserver();
+        bridge?.sync();
       }
       if (!studio.disabled("feedback"))
         local.listen(

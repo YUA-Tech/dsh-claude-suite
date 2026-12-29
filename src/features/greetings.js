@@ -192,7 +192,7 @@ export default function initGreetings(
           (o.textContent = d));
       }
       z(b, o);
-      if (b) titleMotion?.sync(b);
+      titleMotion?.sync(b);
     }
     const H = domBus.subscribe(
         (b) =>

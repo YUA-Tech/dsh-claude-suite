@@ -177,7 +177,11 @@ test("capsule ref supports tactile pointer drag to drop onto another option and 
     for (const fn of [...(winListeners.get(type) || [])]) fn(event);
   };
 
-  const ref = capsuleRef();
+  let pending, requests = 0;
+  const ref = capsuleRef({
+    requestAnimationFrame(fn) { pending=fn; return ++requests; },
+    cancelAnimationFrame() { pending=null; },
+  });
   ref(track);
   assert.equal(props.get("--cap-x"), "2px");
 
@@ -185,9 +189,13 @@ test("capsule ref supports tactile pointer drag to drop onto another option and 
   emitTrack("pointerdown", { button: 0, isPrimary: true, pointerId: 1, clientX: 130, clientY: 64, target: track.children[0] });
   emitWin("pointermove", { pointerId: 1, clientX: 132, clientY: 64, preventDefault() {} });
   assert.equal(trackAttrs.has("data-cap-drag"), false, "below 4px threshold stays click-only");
+  for (let x=140;x<250;x++) emitWin("pointermove",{pointerId:1,clientX:x,clientY:64});
   emitWin("pointermove", { pointerId: 1, clientX: 250, clientY: 64, preventDefault() {} });
   assert.equal(trackAttrs.get("data-cap-drag"), "1");
   assert.equal(track.children[2].hasAttribute("data-cap-target"), true);
+  assert.equal(requests,1);
+  assert.equal(props.get("--cap-x"), "2px");
+  pending();
   assert.equal(props.get("--cap-x"), "122px");
   emitWin("pointerup", { pointerId: 1 });
   assert.equal(trackAttrs.has("data-cap-drag"), false);
@@ -210,6 +218,7 @@ test("capsule ref supports tactile pointer drag to drop onto another option and 
   assert.equal(trackAttrs.has("data-cap-drag"), false);
   assert.equal(props.get("--cap-x"), "122px");
   assert.deepEqual(clicked, [2]);
+  assert.equal(pending,null);
   ref(null);
 });
 

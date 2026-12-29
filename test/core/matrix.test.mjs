@@ -96,3 +96,18 @@ test("matrix reuses geometry across themes and rebinds replaced canvas contexts"
   render(canvas);
   assert.notEqual(state.field, field);
 });
+
+test("fallback measurement runs once per canvas and yields to observed width", () => {
+  const state = {};
+  const env = {devicePixelRatio:1,performance:{now:()=>123}};
+  let reads = 0;
+  const canvas = {isConnected:true, ownerDocument:{body:{hasAttribute:()=>false}},
+    getContext:()=>({clearRect(){}, fillRect(){}}),
+    get clientWidth() { reads++; return 254; }};
+  for(let i=0;i<20;i++) paintMatrix(canvas,{},true,0,state,env,false);
+  assert.equal(reads,1);
+  state.width=318;
+  paintMatrix(canvas,{},true,0,state,env,false);
+  assert.equal(canvas.width,318);
+  assert.equal(reads,1);
+});

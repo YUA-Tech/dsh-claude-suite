@@ -58,7 +58,7 @@
   }
   @media (prefers-reduced-motion:no-preference) {
     :root:not([data-cs-paused],[data-cs-disabled~=surface],[data-cs-motion=off],[data-claude-cse-motion-policy]:not([data-claude-cse-motion-policy=full])) :is(.csb-menu,.csb-session-info,.csu-prompts) {
-      transition:box-shadow calc(180ms * var(--motion,1)) ease-out;
+      transition:none;
     }
   }
   nav.csb[data-csb-v2] :is(.csb-v2-active-layer,.csb-row.is-active:not(.is-selected)) {

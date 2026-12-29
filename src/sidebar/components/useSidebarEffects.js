@@ -1,4 +1,5 @@
 export function useSidebarEffects({
+  cssCompute,
   ensureLazy,
   selectorsModule,
   MUTATION_ATTR,
@@ -60,7 +61,7 @@ export function useSidebarEffects({
     ensureLazy()
       .then((chunk) => {
         if (!alive || typeof chunk?.initControls != "function") return;
-        setPanels(chunk.initControls(selectorsModule).createSidebarControls(React, env, icons));
+        setPanels(chunk.initControls(selectorsModule).createSidebarControls(React, env, icons, cse, cssCompute));
       })
       .catch((err) => {
         env.console?.error?.("[claude-suite] 侧栏面板延迟加载失败，其余模块继续", err);
@@ -215,7 +216,7 @@ export function useSidebarEffects({
     setNow(Date.now());
     let timer = 0;
     const startTick = () => {
-      if (timer || doc.visibilityState === "hidden") return;
+      if (timer || cse?.paused?.() || doc.visibilityState === "hidden") return;
       timer = setInterval(() => {
         doc.visibilityState !== "hidden" && !stream?.isStreaming?.() && setNow(Date.now());
       }, 3e4);
@@ -226,15 +227,17 @@ export function useSidebarEffects({
       timer = 0;
     };
     const onVis = () => {
-      if (doc.visibilityState === "hidden") stopTick();
+      if (cse?.paused?.() || doc.visibilityState === "hidden") stopTick();
       else {
         !stream?.isStreaming?.() && setNow(Date.now());
         startTick();
       }
     };
-    doc.addEventListener?.("visibilitychange", onVis);
+    if (!cse?.onActivity) doc.addEventListener?.("visibilitychange", onVis);
+    const offActivity = cse?.onActivity?.(onVis);
     startTick();
     return () => {
+      offActivity?.();
       stopTick();
       doc.removeEventListener?.("visibilitychange", onVis);
     };

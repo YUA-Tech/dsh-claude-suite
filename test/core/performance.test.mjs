@@ -144,11 +144,11 @@ test('reverse before paint, release and resize keep knob and fill in phase',()=>
  }
  assert.equal(snap.keys.at(-1).translate,'120.00px 0px');f.stop();
 });
-test('matrix keeps animating past 6.5 seconds while visible, pauses when hidden, and resumes on return',async()=>{
+test('matrix holds 15 Hz past 6.5 seconds while visible, pauses when hidden, and resumes on return',async()=>{
  const f=fixture();f.track.fire('pointerdown',8);f.track.fire('pointermove',308);f.track.fire('pointerup',308);await Promise.resolve();
  for(let i=0;i<1100;i++)f.advance(1000/144);
  const painted=f.paint();
- assert(painted>215&&painted<250,String(painted));
+ assert(painted>=110&&painted<=117,String(painted));
  assert.ok(f.frames.size+f.timers.size>0,'matrix stays active while popover is visible');
  f.doc.visibilityState='hidden';
  f.doc.listeners.get('visibilitychange')?.();

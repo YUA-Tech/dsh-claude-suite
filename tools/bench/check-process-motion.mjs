@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: process.argv[2] || "msedge" });
+const browser = await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : { channel: process.argv[2] || "msedge" });
 try {
   const page = await browser.newPage();
   await page.setContent(`<main>
@@ -29,17 +29,22 @@ try {
     }
     const samples = [];
     for (const [button,el] of [[outer,group],[inner,body],[inner,body],[outer,group]]) {
-      const start = el.offsetHeight;
+      const start = !!el.hidden;
       button.click();
       const frames = [];
       const deadline = performance.now() + 2000;
       do {
         await new Promise(requestAnimationFrame);
-        frames.push(el.offsetHeight);
+        const transform = getComputedStyle(el).transform;
+        frames.push(transform === "none" ? 1 : new DOMMatrix(transform).m22);
+        for (const job of el.getAnimations()) {
+          if (job.effect.getKeyframes().some(k => "height" in k || "marginTop" in k))
+            throw Error("layout animation");
+        }
       } while (el.getAnimations().length && performance.now() < deadline);
       const end = el.offsetHeight;
-      samples.push(!el.getAnimations().length && frames.some(mid =>
-        mid > Math.min(start,end) && mid < Math.max(start,end)));
+      samples.push(!el.getAnimations().length && (start ? end > 0 : end === 0) &&
+        frames.some(mid => mid > 0 && mid < 1));
     }
     outer.click();await wait(90);outer.click();await wait(400);
     samples.push(group.offsetHeight === 0 && group.getAttribute("hidden")==="until-found");
@@ -70,7 +75,7 @@ try {
   console.log("Process disclosure: all 9 checks passed");
 
   // Opening a capped process body must leave its native scroll container usable
-  // during the height animation; overflow:clip would reject the host scroll
+  // during the reveal; overflow:clip would reject the host scroll
   // controller's scrollTop writes and leave an expanded 思考过程 at the top.
   const scrollPage = await browser.newPage();
   await scrollPage.setContent(`<main>

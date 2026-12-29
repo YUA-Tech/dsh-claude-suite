@@ -28,6 +28,7 @@ export function renderNavigation({
   searchTerm,
   effectiveFilter,
   filteredRows,
+  content,
   groups,
   listRef,
   recordScroll,
@@ -296,7 +297,7 @@ export function renderNavigation({
                         role: "status",
                         "aria-live": "polite",
                       },
-                      translate("noResults"),
+                      content?.status === "searchBusy" ? null : translate("noResults"),
                     )
                   : createElement(
                       "div",
@@ -343,6 +344,9 @@ export function renderNavigation({
                             : e.items.map((g) => renderRow(g, e))),
                         ],
                   ),
+            content?.status === "searchMore"
+              ? createElement("button", { type: "button", className: "csb-empty-btn", onClick: content.more }, translate("searchMore"))
+              : content?.status && createElement("div", { className: "csb-notice", role: "status" }, translate(content.status)),
             noticeText !== null
               ? createElement(
                   "div",

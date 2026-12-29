@@ -52,9 +52,9 @@ nav.csb .csb-list:not(:hover)::-webkit-scrollbar-thumb{background:transparent}
 .csb-row-title mark{background:var(--dsw-alias-interactive-bg-hover-accent);color:inherit;border-radius:3px;padding:0 1px}
 .csb-skeletons{display:flex;flex-direction:column;padding:2px 0}
 .csb-skeleton-row{display:flex;flex-direction:column;gap:6px;padding:9px 8px;margin:1px 0}
-.csb-skeleton-line{height:12px;border-radius:6px;width:72%;background:linear-gradient(90deg,var(--dsw-alias-bg-skeleton),var(--dsw-alias-interactive-bg-hover),var(--dsw-alias-bg-skeleton));background-size:200% 100%;animation:csb-shimmer calc(1.6s * var(--motion)) ease-in-out calc(1s * var(--motion)) infinite}
+.csb-skeleton-line{height:12px;border-radius:6px;width:72%;background:linear-gradient(90deg,var(--dsw-alias-bg-skeleton),var(--dsw-alias-interactive-bg-hover),var(--dsw-alias-bg-skeleton));animation:csb-shimmer 1.6s steps(12,end) 1s infinite}
 .csb-skeleton-short{width:46%}
-@keyframes csb-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes csb-shimmer{0%,100%{opacity:1}50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.csb-skeleton-line{animation:none}}
 .csb-empty-state{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 12px 30px;text-align:center}
 .csb-empty-mark{color:var(--dsw-alias-label-dimmed)}
